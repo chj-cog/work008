@@ -152,3 +152,13 @@ describe('소스 트리 격리', () => {
     expect(cfg).not.toContain('drafts');
   });
 });
+
+describe('출처 링크 문구', () => {
+  it('비공식 표기가 있는 출처는 공식 자료로 안내하지 않고, 공식 출처의 문구는 그대로다', async () => {
+    const { sourceLinkLabel } = await import('../src/ui/chat/MessageView');
+    expect(sourceLinkLabel('[개발용·미검증] 비공식·개인 사용 후기 X')).toBe('출처 페이지 열기 (비공식·미검증)');
+    expect(sourceLinkLabel('[개발용·미검증] 비공식·가격비교 사이트 X', '제조사 ')).not.toContain('공식 자료');
+    expect(sourceLinkLabel('LG 사용설명서')).toBe('공식 자료 열기');
+    expect(sourceLinkLabel('LG 사용설명서', '제조사 ')).toBe('제조사 공식 자료 열기');
+  });
+});

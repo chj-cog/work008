@@ -1,5 +1,5 @@
 import type { StoredSource } from '../../types';
-import { safeHref } from './MessageView';
+import { safeHref, sourceLinkLabel } from './MessageView';
 
 export interface EvidencePanelProps {
   source: StoredSource;
@@ -43,7 +43,7 @@ export function EvidencePanel({ source, chunkText, onClose }: EvidencePanelProps
       ) : null}
       {href ? (
         <p>
-          <a href={href} target="_blank" rel="noopener noreferrer">제조사 공식 자료 열기</a>
+          <a href={href} target="_blank" rel="noopener noreferrer">{sourceLinkLabel(source.docTitle, '제조사 ')}</a>
         </p>
       ) : (
         <p className="muted">공식 링크를 확인할 수 없습니다.</p>

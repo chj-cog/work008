@@ -70,6 +70,11 @@ function FeedbackBar(props: { message: ChatMessage; feedback: UserFeedback | und
   );
 }
 
+/** 링크 문구: 변환기가 제목에 붙인 '[개발용·미검증] 비공식' 표기가 있으면 공식 자료로 오해하지 않게 한다. */
+export function sourceLinkLabel(docTitle: string, prefix = ''): string {
+  return /비공식/.test(docTitle) ? '출처 페이지 열기 (비공식·미검증)' : `${prefix}공식 자료 열기`;
+}
+
 function SourceCard({ source, index, onOpen }: { source: StoredSource; index: number; onOpen: () => void }) {
   const href = safeHref(source.sourceUrl);
   return (
@@ -80,7 +85,7 @@ function SourceCard({ source, index, onOpen }: { source: StoredSource; index: nu
       </button>
       <span className="muted">{source.productName ? `${source.productName} · ` : ''}{source.section}</span>
       {source.sentence ? <q className="source-sentence">{source.sentence}</q> : null}
-      {href ? <a href={href} target="_blank" rel="noopener noreferrer">공식 자료 열기</a> : null}
+      {href ? <a href={href} target="_blank" rel="noopener noreferrer">{sourceLinkLabel(source.docTitle)}</a> : null}
     </li>
   );
 }
