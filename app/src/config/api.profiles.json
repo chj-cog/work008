@@ -1,0 +1,14 @@
+{
+  "vllm": {
+    "label": "vLLM (OpenAI 호환)",
+    "chatTemplateKwargs": true,
+    "responseFormatJsonObject": true,
+    "streamUsage": false
+  },
+  "openai-compatible": {
+    "label": "일반 OpenAI 호환 서버",
+    "chatTemplateKwargs": false,
+    "responseFormatJsonObject": true,
+    "streamUsage": false
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "defaultBaseUrl": "",
+  "defaultModel": "cyankiwi/Qwen3.5-4B-AWQ-4bit",
+  "temperature": 0,
+  "judgeTemperature": 0,
+  "maxTokens": 1024,
+  "enableThinking": false,
+  "responseFormat": "json_object",
+  "serverProfile": "vllm",
+  "ngrokSkipWarning": "auto",
+  "includeStreamUsage": false,
+  "timeoutMs": { "check": 10000, "generate": 120000, "json": 60000 }
+}

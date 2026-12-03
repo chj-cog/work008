@@ -1,0 +1,6 @@
+{
+  "promptVersion": "answer.v3",
+  "evidencePolicy": "whole_chunk",
+  "safetyOmission": "block",
+  "conditionPolicy": "enforce"
+}

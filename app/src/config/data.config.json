@@ -1,0 +1,5 @@
+{
+  "dataBasePath": "data/",
+  "allowedManufacturers": ["samsung", "lg"],
+  "allowedCategories": ["washer", "refrigerator", "air_conditioner"]
+}

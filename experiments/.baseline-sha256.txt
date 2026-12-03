@@ -1,0 +1,10 @@
+7c0da2d24bbe608642018f9c0e4a187339ea4da41897118ad51e9fa3f6c4a3b8 *../experiments/a8-rag-live-2026-12-03T05-58-33-686Z.json
+07944fc15fec5ab8a12ccffe140e424789f138c78a319975c9cd8ad0b3301d2e *../experiments/a8-rag-live-2026-12-03T06-01-35-098Z.json
+5dabf6a02eb7e6dd2339d9ab6281137f625307cccb20bb1b9542e9fc1e785fbd *../experiments/a8-rag-live-2026-12-03T06-11-57-596Z.json
+4c16da1bfed025dfe89a0b24d418ade206248df8191c62f569bd6fbb22cb5ee8  ../experiments/a8-rag-live-2026-12-03T06-21-02-407Z.json
+6dbe52cc1ffe8ea3d9f0d594eb6fe186e5e121c9ba11cca93f4bc33807f94101 *../experiments/a8-rag-live-2026-12-03T06-30-21-293Z.json
+590439f0953b08265681248c815c6ec67905d8f93bc6a79f6c7c9831f7476812 *../experiments/a8-rag-live-2026-12-03T06-33-46-038Z.json
+383f72115bca9db94396f72c95eaebf50bbff6451cb86ba9377bb7d173c16876 *../experiments/a8-rag-live-2026-12-03T06-30-09-254Z.json
+46deddad52ce8db380e4e9fa3a9e21bd0538b506dcb7f2e846e7ee1c90ab14d1 *../experiments/a8-rag-live-2026-12-03T07-22-30-700Z.json
+38a692c24545ee21b9cbad4b4f2e794e158e8102711e1b59392cd8742d4b6ef1 *../experiments/a8-rag-live-2026-12-03T07-23-01-508Z.json
+fb311b9c2fc3306371b58efdc4f9ad6df108cefdde4ac12ebb45bcf090ec32de *../experiments/a8-rag-reeval-2026-12-03T08-12-46-839Z.json

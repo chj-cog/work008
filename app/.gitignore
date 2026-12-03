@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.*
+*.local
+# 로컬에 받은 임베딩 모델 파일(Gemma 이용 약관 적용, 저장소에 포함하지 않는다)
+/.model-cache/
+# 임베딩 스크립트 임시 출력
+/.tmp/
+# 작업용 비공개 초안(공개 불가·이용 조건 미확인 자료)은 커밋하지 않는다 (docs/data.md)
+/drafts/

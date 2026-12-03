@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+*.local
+.model-cache/
+.tmp/
+app/drafts/

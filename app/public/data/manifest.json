@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-03T00:00:00.000Z",
+  "files": {
+    "products": "products.json",
+    "chunks": "chunks.json",
+    "vectors": "vectors.json"
+  },
+  "chunksHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "counts": { "products": 0, "chunks": 0, "vectors": 0 }
+}

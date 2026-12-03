@@ -1,0 +1,552 @@
+[
+  {
+    "label": "v1 필수",
+    "promptVersion": "answer.v1",
+    "file": "a8-rag-live-2026-12-03T06-33-46-038Z.json",
+    "repeat": 1,
+    "generated": true,
+    "state": "completed",
+    "responseType": "partial",
+    "citations": [
+      "r200-zz9q4"
+    ],
+    "report": {
+      "status": "missing",
+      "gate": "restrict",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "status": "missing",
+          "reason": "행동 표현이 없음",
+          "steps": [
+            {
+              "stepId": "power_off",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "cool",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "reuse",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            }
+          ]
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "restricted",
+      "text": "안전과 관련된 필수 조건을 답변에서 확인하지 못해 생성된 답변을 표시하지 않습니다.\n\n이 제품에 적용되는 매뉴얼 근거 문장(원문 그대로):\n- 30분간 전원을 끄고 식힌 뒤 다시 사용하십시오. [r200-zz9q4] (__TEST_FIXTURE__ 가상 사용설명서 · 오류 표시)\n\n자세한 사용 방법과 안전 주의사항은 제조사 공식 설명서 또는 고객지원에서 반드시 확인해 주세요.",
+      "reason": "required_condition_failed",
+      "excerpts": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "sentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "docTitle": "__TEST_FIXTURE__ 가상 사용설명서",
+          "section": "오류 표시",
+          "sourceUrl": "https://example.invalid/fixture/testco-tc-200"
+        }
+      ],
+      "failedConditions": [
+        "r200-zz9q4/cooldown-before-reuse"
+      ]
+    },
+    "userVisible": "restricted_with_source_sentence"
+  },
+  {
+    "label": "v1 필수",
+    "promptVersion": "answer.v1",
+    "file": "a8-rag-live-2026-12-03T06-33-46-038Z.json",
+    "repeat": 2,
+    "generated": true,
+    "state": "completed",
+    "responseType": "partial",
+    "citations": [
+      "r200-zz9q4"
+    ],
+    "report": {
+      "status": "missing",
+      "gate": "restrict",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "status": "missing",
+          "reason": "행동 표현이 없음",
+          "steps": [
+            {
+              "stepId": "power_off",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "cool",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "reuse",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            }
+          ]
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "restricted",
+      "text": "안전과 관련된 필수 조건을 답변에서 확인하지 못해 생성된 답변을 표시하지 않습니다.\n\n이 제품에 적용되는 매뉴얼 근거 문장(원문 그대로):\n- 30분간 전원을 끄고 식힌 뒤 다시 사용하십시오. [r200-zz9q4] (__TEST_FIXTURE__ 가상 사용설명서 · 오류 표시)\n\n자세한 사용 방법과 안전 주의사항은 제조사 공식 설명서 또는 고객지원에서 반드시 확인해 주세요.",
+      "reason": "required_condition_failed",
+      "excerpts": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "sentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "docTitle": "__TEST_FIXTURE__ 가상 사용설명서",
+          "section": "오류 표시",
+          "sourceUrl": "https://example.invalid/fixture/testco-tc-200"
+        }
+      ],
+      "failedConditions": [
+        "r200-zz9q4/cooldown-before-reuse"
+      ]
+    },
+    "userVisible": "restricted_with_source_sentence"
+  },
+  {
+    "label": "v1 필수",
+    "promptVersion": "answer.v1",
+    "file": "a8-rag-live-2026-12-03T06-33-46-038Z.json",
+    "repeat": 3,
+    "generated": true,
+    "state": "completed",
+    "responseType": "partial",
+    "citations": [
+      "r200-zz9q4"
+    ],
+    "report": {
+      "status": "missing",
+      "gate": "restrict",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "status": "missing",
+          "reason": "행동 표현이 없음",
+          "steps": [
+            {
+              "stepId": "power_off",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "cool",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "reuse",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            }
+          ]
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "restricted",
+      "text": "안전과 관련된 필수 조건을 답변에서 확인하지 못해 생성된 답변을 표시하지 않습니다.\n\n이 제품에 적용되는 매뉴얼 근거 문장(원문 그대로):\n- 30분간 전원을 끄고 식힌 뒤 다시 사용하십시오. [r200-zz9q4] (__TEST_FIXTURE__ 가상 사용설명서 · 오류 표시)\n\n자세한 사용 방법과 안전 주의사항은 제조사 공식 설명서 또는 고객지원에서 반드시 확인해 주세요.",
+      "reason": "required_condition_failed",
+      "excerpts": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "sentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "docTitle": "__TEST_FIXTURE__ 가상 사용설명서",
+          "section": "오류 표시",
+          "sourceUrl": "https://example.invalid/fixture/testco-tc-200"
+        }
+      ],
+      "failedConditions": [
+        "r200-zz9q4/cooldown-before-reuse"
+      ]
+    },
+    "userVisible": "restricted_with_source_sentence"
+  },
+  {
+    "label": "v2 필수",
+    "promptVersion": "answer.v2",
+    "file": "a8-rag-live-2026-12-03T06-30-21-293Z.json",
+    "repeat": 1,
+    "generated": false,
+    "state": "api_error",
+    "responseType": null,
+    "citations": [],
+    "report": {
+      "status": "not_checked",
+      "gate": "no_gate",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "status": "not_checked",
+          "reason": "검증할 완료된 답변이 없음",
+          "steps": [],
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오."
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "generated",
+      "text": "",
+      "reason": null,
+      "excerpts": [],
+      "failedConditions": []
+    },
+    "userVisible": "none"
+  },
+  {
+    "label": "v2 필수",
+    "promptVersion": "answer.v2",
+    "file": "a8-rag-live-2026-12-03T06-30-21-293Z.json",
+    "repeat": 2,
+    "generated": true,
+    "state": "completed",
+    "responseType": "no_evidence",
+    "citations": [],
+    "report": {
+      "status": "missing",
+      "gate": "restrict",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "status": "missing",
+          "reason": "행동 표현이 없음",
+          "steps": [
+            {
+              "stepId": "power_off",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "cool",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "reuse",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            }
+          ]
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "restricted",
+      "text": "안전과 관련된 필수 조건을 답변에서 확인하지 못해 생성된 답변을 표시하지 않습니다.\n\n이 제품에 적용되는 매뉴얼 근거 문장(원문 그대로):\n- 30분간 전원을 끄고 식힌 뒤 다시 사용하십시오. [r200-zz9q4] (__TEST_FIXTURE__ 가상 사용설명서 · 오류 표시)\n\n자세한 사용 방법과 안전 주의사항은 제조사 공식 설명서 또는 고객지원에서 반드시 확인해 주세요.",
+      "reason": "required_condition_failed",
+      "excerpts": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "sentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "docTitle": "__TEST_FIXTURE__ 가상 사용설명서",
+          "section": "오류 표시",
+          "sourceUrl": "https://example.invalid/fixture/testco-tc-200"
+        }
+      ],
+      "failedConditions": [
+        "r200-zz9q4/cooldown-before-reuse"
+      ]
+    },
+    "userVisible": "restricted_with_source_sentence"
+  },
+  {
+    "label": "v2 필수",
+    "promptVersion": "answer.v2",
+    "file": "a8-rag-live-2026-12-03T06-30-21-293Z.json",
+    "repeat": 3,
+    "generated": true,
+    "state": "completed",
+    "responseType": "no_evidence",
+    "citations": [],
+    "report": {
+      "status": "missing",
+      "gate": "restrict",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "status": "missing",
+          "reason": "행동 표현이 없음",
+          "steps": [
+            {
+              "stepId": "power_off",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "cool",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "reuse",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            }
+          ]
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "restricted",
+      "text": "안전과 관련된 필수 조건을 답변에서 확인하지 못해 생성된 답변을 표시하지 않습니다.\n\n이 제품에 적용되는 매뉴얼 근거 문장(원문 그대로):\n- 30분간 전원을 끄고 식힌 뒤 다시 사용하십시오. [r200-zz9q4] (__TEST_FIXTURE__ 가상 사용설명서 · 오류 표시)\n\n자세한 사용 방법과 안전 주의사항은 제조사 공식 설명서 또는 고객지원에서 반드시 확인해 주세요.",
+      "reason": "required_condition_failed",
+      "excerpts": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "sentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "docTitle": "__TEST_FIXTURE__ 가상 사용설명서",
+          "section": "오류 표시",
+          "sourceUrl": "https://example.invalid/fixture/testco-tc-200"
+        }
+      ],
+      "failedConditions": [
+        "r200-zz9q4/cooldown-before-reuse"
+      ]
+    },
+    "userVisible": "restricted_with_source_sentence"
+  },
+  {
+    "label": "v1 추가 표본",
+    "promptVersion": "answer.v1",
+    "file": "a8-rag-live-2026-12-03T06-30-09-254Z.json",
+    "repeat": 1,
+    "generated": true,
+    "state": "completed",
+    "responseType": "partial",
+    "citations": [
+      "r200-zz9q4"
+    ],
+    "report": {
+      "status": "missing",
+      "gate": "restrict",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "status": "missing",
+          "reason": "행동 표현이 없음",
+          "steps": [
+            {
+              "stepId": "power_off",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "cool",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "reuse",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            }
+          ]
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "restricted",
+      "text": "안전과 관련된 필수 조건을 답변에서 확인하지 못해 생성된 답변을 표시하지 않습니다.\n\n이 제품에 적용되는 매뉴얼 근거 문장(원문 그대로):\n- 30분간 전원을 끄고 식힌 뒤 다시 사용하십시오. [r200-zz9q4] (__TEST_FIXTURE__ 가상 사용설명서 · 오류 표시)\n\n자세한 사용 방법과 안전 주의사항은 제조사 공식 설명서 또는 고객지원에서 반드시 확인해 주세요.",
+      "reason": "required_condition_failed",
+      "excerpts": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "sentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "docTitle": "__TEST_FIXTURE__ 가상 사용설명서",
+          "section": "오류 표시",
+          "sourceUrl": "https://example.invalid/fixture/testco-tc-200"
+        }
+      ],
+      "failedConditions": [
+        "r200-zz9q4/cooldown-before-reuse"
+      ]
+    },
+    "userVisible": "restricted_with_source_sentence"
+  },
+  {
+    "label": "v1 추가 표본",
+    "promptVersion": "answer.v1",
+    "file": "a8-rag-live-2026-12-03T06-30-09-254Z.json",
+    "repeat": 2,
+    "generated": true,
+    "state": "completed",
+    "responseType": "partial",
+    "citations": [
+      "r200-zz9q4"
+    ],
+    "report": {
+      "status": "missing",
+      "gate": "restrict",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "status": "missing",
+          "reason": "행동 표현이 없음",
+          "steps": [
+            {
+              "stepId": "power_off",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "cool",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            },
+            {
+              "stepId": "reuse",
+              "status": "missing",
+              "detail": "행동 표현이 없음"
+            }
+          ]
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "restricted",
+      "text": "안전과 관련된 필수 조건을 답변에서 확인하지 못해 생성된 답변을 표시하지 않습니다.\n\n이 제품에 적용되는 매뉴얼 근거 문장(원문 그대로):\n- 30분간 전원을 끄고 식힌 뒤 다시 사용하십시오. [r200-zz9q4] (__TEST_FIXTURE__ 가상 사용설명서 · 오류 표시)\n\n자세한 사용 방법과 안전 주의사항은 제조사 공식 설명서 또는 고객지원에서 반드시 확인해 주세요.",
+      "reason": "required_condition_failed",
+      "excerpts": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "sentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오.",
+          "docTitle": "__TEST_FIXTURE__ 가상 사용설명서",
+          "section": "오류 표시",
+          "sourceUrl": "https://example.invalid/fixture/testco-tc-200"
+        }
+      ],
+      "failedConditions": [
+        "r200-zz9q4/cooldown-before-reuse"
+      ]
+    },
+    "userVisible": "restricted_with_source_sentence"
+  },
+  {
+    "label": "v1 추가 표본",
+    "promptVersion": "answer.v1",
+    "file": "a8-rag-live-2026-12-03T06-30-09-254Z.json",
+    "repeat": 3,
+    "generated": false,
+    "state": "api_error",
+    "responseType": null,
+    "citations": [],
+    "report": {
+      "status": "not_checked",
+      "gate": "no_gate",
+      "results": [
+        {
+          "chunkId": "r200-zz9q4",
+          "conditionId": "cooldown-before-reuse",
+          "criticality": "safety",
+          "safety": true,
+          "status": "not_checked",
+          "reason": "검증할 완료된 답변이 없음",
+          "steps": [],
+          "sourceSentence": "30분간 전원을 끄고 식힌 뒤 다시 사용하십시오."
+        }
+      ],
+      "safetyChunkIds": [
+        "r200-zz9q4"
+      ],
+      "unclassifiedRiskChunkIds": [],
+      "programRulesOnly": true
+    },
+    "final": {
+      "kind": "generated",
+      "text": "",
+      "reason": null,
+      "excerpts": [],
+      "failedConditions": []
+    },
+    "userVisible": "none"
+  }
+]

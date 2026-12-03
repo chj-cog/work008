@@ -1,0 +1,16 @@
+{
+  "language": "ko",
+  "citationFormat": "[{chunkId}]",
+  "promptVersion": "answer.v1",
+  "maxEvidenceChunks": 5,
+  "maxEvidenceChars": 600,
+  "maxInputChars": 6000,
+  "charsPerTokenEstimate": 1.5,
+  "maxQuestionChars": 1000,
+  "history": { "maxTurns": 2, "maxCharsPerMessage": 400 },
+  "maxOutputTokens": 768,
+  "includeSectionInEvidence": true,
+  "includeSourceUrlInPrompt": false,
+  "evidencePolicy": "legacy",
+  "safetyOmission": "block"
+}

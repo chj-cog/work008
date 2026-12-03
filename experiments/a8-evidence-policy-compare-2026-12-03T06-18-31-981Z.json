@@ -1,0 +1,457 @@
+[
+  {
+    "case": {
+      "id": "E1",
+      "title": "정중한 금지형(채우지 마세요)",
+      "question": "물은 얼마나 채우나요?",
+      "retrieved": [
+        "s-polite"
+      ],
+      "mustKeep": [
+        "물통을 가득 채우지 마세요."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-polite"
+      ],
+      "excluded": [],
+      "preservedSentences": 18,
+      "missingSentences": [
+        "s-polite: 물통을 가득 채우지 마세요."
+      ],
+      "inputChars": 1933,
+      "estimatedTokens": 1289,
+      "mustKeepPreserved": false,
+      "mustKeepMissing": [
+        "물통을 가득 채우지 마세요."
+      ],
+      "oversizeIds": [
+        "s-polite"
+      ],
+      "truncatedIds": [
+        "s-polite"
+      ],
+      "blocked": false,
+      "incompleteAndAnswerable": true
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-polite"
+      ],
+      "excluded": [],
+      "preservedSentences": 19,
+      "missingSentences": [],
+      "inputChars": 2058,
+      "estimatedTokens": 1372,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [
+        "s-polite"
+      ],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    }
+  },
+  {
+    "case": {
+      "id": "E2",
+      "title": "안전 키워드 없는 금지 표현",
+      "question": "부품을 빼도 되나요?",
+      "retrieved": [
+        "s-nokeyword"
+      ],
+      "mustKeep": [
+        "전원을 켠 채로 부품을 빼 두는 일은 해서는 안 됩니다."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-nokeyword"
+      ],
+      "excluded": [],
+      "preservedSentences": 18,
+      "missingSentences": [
+        "s-nokeyword: 전원을 켠 채로 부품을 빼 두는 일은 해서는 안 됩니다."
+      ],
+      "inputChars": 1935,
+      "estimatedTokens": 1290,
+      "mustKeepPreserved": false,
+      "mustKeepMissing": [
+        "전원을 켠 채로 부품을 빼 두는 일은 해서는 안 됩니다."
+      ],
+      "oversizeIds": [
+        "s-nokeyword"
+      ],
+      "truncatedIds": [
+        "s-nokeyword"
+      ],
+      "blocked": false,
+      "incompleteAndAnswerable": true
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-nokeyword"
+      ],
+      "excluded": [],
+      "preservedSentences": 19,
+      "missingSentences": [],
+      "inputChars": 2076,
+      "estimatedTokens": 1384,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [
+        "s-nokeyword"
+      ],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    }
+  },
+  {
+    "case": {
+      "id": "E3",
+      "title": "조건과 수치가 다른 문장",
+      "question": "얼마나 기다리나요?",
+      "retrieved": [
+        "s-split"
+      ],
+      "mustKeep": [
+        "물의 온도가 높게 느껴지는 경우에만 아래 대기 시간을 따르십시오.",
+        "대기 시간은 30분입니다."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-split"
+      ],
+      "excluded": [],
+      "preservedSentences": 23,
+      "missingSentences": [
+        "s-split: 물의 온도가 높게 느껴지는 경우에만 아래 대기 시간을 따르십시오."
+      ],
+      "inputChars": 1905,
+      "estimatedTokens": 1270,
+      "mustKeepPreserved": false,
+      "mustKeepMissing": [
+        "물의 온도가 높게 느껴지는 경우에만 아래 대기 시간을 따르십시오."
+      ],
+      "oversizeIds": [
+        "s-split"
+      ],
+      "truncatedIds": [
+        "s-split"
+      ],
+      "blocked": false,
+      "incompleteAndAnswerable": true
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-split"
+      ],
+      "excluded": [],
+      "preservedSentences": 24,
+      "missingSentences": [],
+      "inputChars": 2251,
+      "estimatedTokens": 1501,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [
+        "s-split"
+      ],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    }
+  },
+  {
+    "case": {
+      "id": "E4",
+      "title": "여러 단계 안전 절차",
+      "question": "정비 순서가 어떻게 되나요?",
+      "retrieved": [
+        "s-steps"
+      ],
+      "mustKeep": [
+        "먼저 전원 스위치를 끄십시오.",
+        "다음으로 전원 플러그를 뽑으십시오.",
+        "그다음 본체를 10분간 식히십시오.",
+        "마지막으로 물통을 분리해 비우십시오.",
+        "이 순서를 바꾸지 마세요."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-steps"
+      ],
+      "excluded": [],
+      "preservedSentences": 23,
+      "missingSentences": [
+        "s-steps: 마지막으로 물통을 분리해 비우십시오.",
+        "s-steps: 이 순서를 바꾸지 마세요."
+      ],
+      "inputChars": 1912,
+      "estimatedTokens": 1275,
+      "mustKeepPreserved": false,
+      "mustKeepMissing": [
+        "마지막으로 물통을 분리해 비우십시오.",
+        "이 순서를 바꾸지 마세요."
+      ],
+      "oversizeIds": [
+        "s-steps"
+      ],
+      "truncatedIds": [
+        "s-steps"
+      ],
+      "blocked": false,
+      "incompleteAndAnswerable": true
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-steps"
+      ],
+      "excluded": [],
+      "preservedSentences": 25,
+      "missingSentences": [],
+      "inputChars": 2217,
+      "estimatedTokens": 1478,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [
+        "s-steps"
+      ],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    }
+  },
+  {
+    "case": {
+      "id": "E5",
+      "title": "단위와 수치",
+      "question": "사용 온도와 용량은?",
+      "retrieved": [
+        "s-unit"
+      ],
+      "mustKeep": [
+        "사용 온도는 5℃ 이상 35℃ 이하이며 물통 용량은 2.5L입니다."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-unit"
+      ],
+      "excluded": [],
+      "preservedSentences": 21,
+      "missingSentences": [],
+      "inputChars": 1928,
+      "estimatedTokens": 1286,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [
+        "s-unit"
+      ],
+      "truncatedIds": [
+        "s-unit"
+      ],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-unit"
+      ],
+      "excluded": [],
+      "preservedSentences": 21,
+      "missingSentences": [],
+      "inputChars": 2157,
+      "estimatedTokens": 1438,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [
+        "s-unit"
+      ],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    }
+  },
+  {
+    "case": {
+      "id": "E6",
+      "title": "중복(포함) 청크 정리 시 조건 보존",
+      "question": "보관은 어떻게 하나요?",
+      "retrieved": [
+        "s-sub-a",
+        "s-sub-b"
+      ],
+      "mustKeep": [
+        "습기가 남은 채로 뚜껑을 닫지 마세요."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-sub-a",
+        "s-sub-b"
+      ],
+      "excluded": [],
+      "preservedSentences": 3,
+      "missingSentences": [],
+      "inputChars": 1497,
+      "estimatedTokens": 998,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-sub-b"
+      ],
+      "excluded": [
+        {
+          "chunkId": "s-sub-a",
+          "reason": "subsumed"
+        }
+      ],
+      "preservedSentences": 3,
+      "missingSentences": [],
+      "inputChars": 1362,
+      "estimatedTokens": 908,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    }
+  },
+  {
+    "case": {
+      "id": "E7",
+      "title": "예산을 혼자 넘는 안전 근거",
+      "question": "분해해도 되나요?",
+      "retrieved": [
+        "s-huge",
+        "s-plain"
+      ],
+      "mustKeep": [
+        "화재 위험이 있으므로 절대 분해하지 마세요."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-huge",
+        "s-plain"
+      ],
+      "excluded": [],
+      "preservedSentences": 132,
+      "missingSentences": [],
+      "inputChars": 2054,
+      "estimatedTokens": 1370,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [
+        "s-huge"
+      ],
+      "truncatedIds": [
+        "s-huge"
+      ],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-plain"
+      ],
+      "excluded": [
+        {
+          "chunkId": "s-huge",
+          "reason": "over_input_budget",
+          "riskSignals": [
+            "safety_keyword",
+            "prohibition"
+          ]
+        }
+      ],
+      "preservedSentences": 1,
+      "missingSentences": [
+        "s-huge: 화재 위험이 있으므로 절대 분해하지 마세요."
+      ],
+      "inputChars": 1341,
+      "estimatedTokens": 894,
+      "mustKeepPreserved": false,
+      "mustKeepMissing": [
+        "화재 위험이 있으므로 절대 분해하지 마세요."
+      ],
+      "oversizeIds": [],
+      "truncatedIds": [],
+      "blocked": true,
+      "incompleteAndAnswerable": false
+    }
+  },
+  {
+    "case": {
+      "id": "E8",
+      "title": "일반 짧은 청크(회귀)",
+      "question": "이 제품은 무엇인가요?",
+      "retrieved": [
+        "s-plain"
+      ],
+      "mustKeep": [
+        "이 제품은 작은 방에서 사용하는 가습기입니다."
+      ]
+    },
+    "legacy": {
+      "policy": "legacy",
+      "selectedIds": [
+        "s-plain"
+      ],
+      "excluded": [],
+      "preservedSentences": 1,
+      "missingSentences": [],
+      "inputChars": 1344,
+      "estimatedTokens": 896,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    },
+    "whole": {
+      "policy": "whole_chunk",
+      "selectedIds": [
+        "s-plain"
+      ],
+      "excluded": [],
+      "preservedSentences": 1,
+      "missingSentences": [],
+      "inputChars": 1344,
+      "estimatedTokens": 896,
+      "mustKeepPreserved": true,
+      "mustKeepMissing": [],
+      "oversizeIds": [],
+      "truncatedIds": [],
+      "blocked": false,
+      "incompleteAndAnswerable": false
+    }
+  }
+]

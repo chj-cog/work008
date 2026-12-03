@@ -1,0 +1,48 @@
+{
+  "model": {
+    "repo": "onnx-community/embeddinggemma-300m-ONNX",
+    "revision": "5090578d9565bb06545b4552f76e6bc2c93e4a66",
+    "quantization": "q4 (no_gather)",
+    "license": "gemma (https://ai.google.dev/gemma/terms)"
+  },
+  "files": {
+    "onnx": {
+      "path": "onnx/model_no_gather_q4.onnx",
+      "bytes": 529476,
+      "sha256": "f2bae6947463c5eec82bd8e9a66483b40cef40fdf2b874f3e180f3ea88be34f0"
+    },
+    "onnxData": {
+      "path": "onnx/model_no_gather_q4.onnx_data",
+      "externalDataName": "model_no_gather_q4.onnx_data",
+      "bytes": 194628608,
+      "sha256": "2c315bb5ff8170ff0a0d6878d4bf852c0f14534ac80bb7f42645bafdcb4ce230"
+    },
+    "tokenizer": {
+      "path": "tokenizer.json",
+      "bytes": 20323312,
+      "sha256": "4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47"
+    },
+    "tokenizerConfig": {
+      "path": "tokenizer_config.json",
+      "bytes": 1156830,
+      "sha256": "3ca953eea6c3c9fcda9cf3df22949ff18b216f7c74bd6459230f3f1013953f3a"
+    }
+  },
+  "dimension": 768,
+  "maxTokens": 512,
+  "output": "sentence_embedding",
+  "normalize": true,
+  "prefixes": {
+    "document": "title: none | text: ",
+    "query": "task: search result | query: "
+  },
+  "documentTitleMode": "none",
+  "runtime": {
+    "provider": "wasm",
+    "numThreads": 1
+  },
+  "verify": {
+    "normTolerance": 0.001,
+    "nodeBrowserMinCosine": 0.99
+  }
+}
