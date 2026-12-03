@@ -35,6 +35,8 @@ export interface ChatAppProps {
   maxQuestionChars: number;
   /** 개발 하니스에서만 전달: 가상 데이터임을 화면에 표시한다 */
   devBanner?: string;
+  /** 운영 데이터가 없을 때 안내 화면에 보일 가상 데이터 데모 링크 */
+  demoHref?: string;
   /** 평가 화면. 없으면 평가 메뉴를 숨긴다. judge는 현재 API 설정으로 Judge를 만든다(설정 전이면 null) */
   /** 평가 레코드의 데이터 구분(개발 하니스는 fixture). 기본 operational */
   dataOrigin?: DataOrigin;
@@ -112,6 +114,7 @@ export function ChatApp(props: ChatAppProps) {
           <div className="banner banner-info prep" role="status" data-banner="no_supported_products">
             <strong>{SCREEN_BANNERS.no_supported_products.title}</strong>
             <span>{SCREEN_BANNERS.no_supported_products.detail}</span>
+            {props.demoHref ? <a href={props.demoHref}>가상 데이터 데모 보기 (실제 제품·AI 답변 아님)</a> : null}
           </div>
         ) : null}
         <HomePage loadState={props.loadState} products={products} errorCount={props.errorCount} apiStatus="disconnected" apiConfigured={isApiConfigured(settings)} onOpenSettings={() => setPage('settings')} />

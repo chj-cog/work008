@@ -32,6 +32,8 @@ const saveEmbeddingForDev = {
 export default defineConfig({
   base: './',
   plugins: [react(), saveEmbeddingForDev],
+  // 운영 앱(index.html) + 가상 데이터 데모(demo/demo.html). 데모는 별도 입구라 운영 번들 청크와 분리된다.
+  build: { rollupOptions: { input: { main: resolve('index.html'), demo: resolve('demo/demo.html') } } },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],

@@ -85,6 +85,7 @@ export default function App() {
       checkConnection={(s) => createOpenAiClient(createApiClientConfig(s, config.api, config.apiProfiles)).checkConnection()}
       embedder={embedder}
       maxQuestionChars={config.prompt.maxQuestionChars}
+      demoHref={`${import.meta.env.BASE_URL}demo/demo.html`}
       evaluation={{
         evidenceOf,
         // Judge는 현재 API 설정(주소·모델·키는 메모리)을 그대로 사용한다. 생성 모델과 같은 모델이므로 평가 편향(same_model)이 기록된다.
