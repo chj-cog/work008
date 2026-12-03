@@ -84,7 +84,7 @@ function Detail({ record, feedback, productName, onJudge, onReview, onChanged }:
     <aside className="eval-detail" aria-label="평가 상세">
       <h3>평가 상세</h3>
       <p className="muted small">
-        메시지 {record.messageId} · {productName(record.productId)} · {record.origin === 'fixture' ? '가상 데이터' : '운영 데이터'} · {record.evaluatedAt}
+        메시지 {record.messageId} · {productName(record.productId)} · {ORIGIN_RECORD_LABEL[record.origin]} · {record.evaluatedAt}
       </p>
       <p className="muted small">
         프롬프트 {g.promptVersion ?? '미기록'} · 근거 정책 {g.evidencePolicy ?? '미기록'} · 인용 규격 {g.citationSpec ?? '미기록'} · 검색 {g.retrievalSettings ? `${g.retrievalSettings.mode}(임계값 ${g.retrievalSettings.similarityThreshold})` : '미기록'} · 생성 모델 {g.generationModel ?? '미기록'} · 제공 답변 {g.answerKind === 'restricted' ? '제한 답변' : g.answerKind === 'generated' ? '생성 답변' : '없음'}
@@ -138,6 +138,14 @@ function Detail({ record, feedback, productName, onJudge, onReview, onChanged }:
   );
 }
 
+const ORIGIN_RECORD_LABEL: Record<DataOrigin, string> = { operational: '운영 데이터', fixture: '가상 데이터', dev_web: '개발용·미검증 웹자료' };
+const ORIGIN_TAB_LABEL: Record<DataOrigin, string> = { operational: '운영 데이터', fixture: '가상 데이터(fixture)', dev_web: '개발용·미검증 웹자료' };
+const ORIGIN_NOTICE: Record<DataOrigin, string> = {
+  operational: '운영 데이터의 평가 결과입니다. 가상 데이터 결과는 포함되지 않습니다.',
+  fixture: '가상 fixture 데이터의 평가 결과입니다. 실제 제품의 답변 품질을 뜻하지 않으며 운영 결과와 합산하지 않습니다.',
+  dev_web: '[개발용·미검증] 비공식 웹자료를 포함한 개발용 데이터의 평가 결과입니다. 제조사 공식 자료 기반 품질이나 공개 가능 여부를 뜻하지 않으며 운영 결과와 합산하지 않습니다.',
+};
+
 export function EvalDashboardView(props: EvalDashboardViewProps) {
   const { records, feedback, productName } = props;
   const [origin, setOrigin] = useState<DataOrigin>(props.defaultOrigin ?? 'operational');
@@ -161,15 +169,13 @@ export function EvalDashboardView(props: EvalDashboardViewProps) {
       {props.notice ? <p className="dev-banner" role="note">{props.notice}</p> : null}
 
       <div className="eval-origin" role="tablist" aria-label="데이터 구분">
-        {(['operational', 'fixture'] as const).map((o) => (
+        {(['operational', 'fixture', 'dev_web'] as const).filter((o) => o !== 'dev_web' || originCount(o) > 0 || props.defaultOrigin === 'dev_web').map((o) => (
           <button key={o} type="button" role="tab" aria-selected={origin === o} className={origin === o ? 'selected' : ''} onClick={() => { setOrigin(o); setSelectedId(null); }}>
-            {o === 'operational' ? '운영 데이터' : '가상 데이터(fixture)'} ({originCount(o)})
+            {ORIGIN_TAB_LABEL[o]} ({originCount(o)})
           </button>
         ))}
       </div>
-      <p className={origin === 'fixture' ? 'banner banner-warn' : 'banner banner-info'} role="note">
-        {origin === 'fixture' ? '가상 fixture 데이터의 평가 결과입니다. 실제 제품의 답변 품질을 뜻하지 않으며 운영 결과와 합산하지 않습니다.' : '운영 데이터의 평가 결과입니다. 가상 데이터 결과는 포함되지 않습니다.'}
-      </p>
+      <p className={origin === 'operational' ? 'banner banner-info' : 'banner banner-warn'} role="note">{ORIGIN_NOTICE[origin]}</p>
       {props.skipped ? <p className="banner banner-warn" role="status">손상된 평가 기록 {props.skipped}건을 건너뛰었습니다.</p> : null}
 
       <form className="eval-filters" aria-label="필터" onSubmit={(e) => e.preventDefault()}>

@@ -27,7 +27,7 @@
 | 자료 조사·제품 확정·이용 조건 | `docs/source-research.md`, `docs/data.md` |
 
 ## 명령 (`app/`에서 실행, Windows PowerShell은 `npm.cmd` 사용)
-`npm run dev` · `typecheck` · `lint` · `test` · `build` · `validate:data` · `embed:docs` · `check:embedding` · `check:retrieval` · `check:rag`(실서버 RAG 검증, 결과는 experiments/) · `reeval:rag`(저장 결과 오프라인 재평가) · `compare:evidence`(근거 보존 정책 오프라인 비교) · `compare:prompt`(프롬프트 버전 길이·예산 비교) · `compare:conditions`(필수 조건 검증 오프라인 비교) · `compare:retrieval` · `eval:experiment`(단일 변수 비교 실험, `--dry-run`으로 설정 확인) · `test:real`(실제 모델 통합 테스트, ~200MB 필요) · `check`(typecheck+lint+test+build)
+`npm run dev` · `typecheck` · `lint` · `test` · `build` · `validate:data` · `embed:docs` · `check:embedding` · `check:retrieval` · `check:rag`(실서버 RAG 검증, 결과는 experiments/) · `reeval:rag`(저장 결과 오프라인 재평가) · `compare:evidence`(근거 보존 정책 오프라인 비교) · `compare:prompt`(프롬프트 버전 길이·예산 비교) · `compare:conditions`(필수 조건 검증 오프라인 비교) · `compare:retrieval` · `eval:experiment`(단일 변수 비교 실험, `--dry-run`으로 설정 확인) · `convert:web-research`(웹 자료 개발용 변환, 비공개 초안 폴더) · `eval:web-retrieval`(개발용 데이터 오프라인 검색 점검) · `test:real`(실제 모델 통합 테스트, ~200MB 필요) · `check`(typecheck+lint+test+build)
 
 ## 개발 규칙
 - 스택: React + TypeScript + Vite. 검색·임베딩·생성·평가·저장은 독립 모듈.

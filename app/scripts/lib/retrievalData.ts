@@ -44,7 +44,7 @@ export async function makeFixtureDataset(
 }
 
 /** 폴더의 products/chunks/vectors/manifest를 읽고 전체 검증한다. 검증 실패 시 예외. */
-export async function loadDatasetDir(dir: string, validation: { allowedManufacturers?: string[]; allowedCategories?: string[] } = FIXTURE_OPTIONS): Promise<DatasetOnDisk> {
+export async function loadDatasetDir(dir: string, validation: { allowedManufacturers?: string[]; allowedCategories?: string[]; mode?: 'public' | 'draft' } = FIXTURE_OPTIONS): Promise<DatasetOnDisk> {
   const read = (f: string): unknown => JSON.parse(readFileSync(join(dir, f), 'utf-8'));
   if (!existsSync(join(dir, 'manifest.json'))) throw new Error(`manifest.json이 없습니다: ${dir}`);
   const manifest = read('manifest.json') as { files: Record<'products' | 'chunks' | 'vectors', string> };

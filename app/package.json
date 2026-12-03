@@ -23,7 +23,9 @@
     "compare:retrieval": "vite-node scripts/compare-retrieval.ts --",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "compare:conditions": "vite-node scripts/compare-conditions.ts",
-    "eval:experiment": "vite-node scripts/eval-experiment.ts --"
+    "eval:experiment": "vite-node scripts/eval-experiment.ts --",
+    "convert:web-research": "vite-node scripts/convert-web-research.ts --",
+    "eval:web-retrieval": "vite-node scripts/eval-web-retrieval.ts --"
   },
   "dependencies": {
     "@huggingface/tokenizers": "^0.2.0",

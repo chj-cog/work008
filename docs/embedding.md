@@ -107,3 +107,6 @@ npm.cmd run embed:docs -- --products <products.json> --chunks <chunks.json> --ou
 ## 7. 다음 단계 준비도
 - **A-5(검색)**: `EmbeddingProvider.embedQuery`, `checkMetaCompatibility`, `useEmbedderState`가 준비되어 있다. 벡터는 L2 정규화되어 있으므로 코사인 = 내적.
 - **A-3 → 운영 임베딩**: 청크 확정 후 §4 명령 한 줄로 생성 가능. 청크 텍스트에 제목을 쓸지(`docTitle` 모드)는 평가 후 결정.
+
+## 7. 초안(draft) 모드 `--draft` (개발 전용)
+`npm run embed:docs -- --draft …`는 기존 validators의 draft 모드로 사전·최종 검증을 한다(reuse가 `summary_ok`가 아니거나 적용 미확인인 청크 허용, 그 외 형태·참조·벡터·해시 검증은 동일). 공개 모드 기본값은 바뀌지 않았고, 초안 모드는 `--allow-production`이 있어도 `public/data`에 쓰지 않는다. 용도: 비공개 개발 데이터(`app/drafts/web-research`, `docs/deployment.md`). 2026-12-03 실제 생성: 청크 41개 → 벡터 41개(768차원, revision `5090578d`, q4, `sentence_embedding`, 잘린 청크 없음).

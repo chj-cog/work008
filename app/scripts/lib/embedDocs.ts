@@ -32,6 +32,11 @@ export interface EmbedDocsOptions {
   overwrite?: boolean;
   /** products.json·chunks.json을 출력 폴더에 복사해 폴더 단독으로 검증 가능하게 한다. */
   copySources?: boolean;
+  /**
+   * 비공개 초안(개발용) 검증 모드: reuse가 summary_ok가 아니거나 applicability가 unconfirmed인 청크를 허용한다(기존 validators의 draft 모드).
+   * 공개 규칙을 바꾸지 않으며, 운영 데이터 폴더(public/data)에는 `allowProduction`이 있어도 쓸 수 없다.
+   */
+  draft?: boolean;
   onProgress?: (p: BuildProgress) => void;
 }
 
@@ -64,6 +69,10 @@ export async function embedDocs(opts: EmbedDocsOptions): Promise<EmbedDocsResult
   const outDir = resolve(opts.outDir);
   const preIssues = new IssueCollector();
 
+  if (opts.draft && outDir === PRODUCTION_DATA_DIR) {
+    preIssues.error('OUTPUT_FORBIDDEN', 'outDir', '초안(draft) 모드는 운영 데이터 폴더에 쓸 수 없습니다.');
+    return fail(preIssues.issues, t0);
+  }
   if (outDir === PRODUCTION_DATA_DIR && !opts.allowProduction) {
     preIssues.error('OUTPUT_FORBIDDEN', 'outDir', `운영 데이터 폴더(${outDir})에는 --allow-production 없이 쓸 수 없습니다.`);
     return fail(preIssues.issues, t0);
@@ -86,7 +95,7 @@ export async function embedDocs(opts: EmbedDocsOptions): Promise<EmbedDocsResult
   }
 
   // 1) 사전 검증 (중복 ID·빈 본문·필수 필드·참조·제조사/제품군은 validators가 검사한다)
-  const catalogOpts = { allowedManufacturers: opts.allowedManufacturers, allowedCategories: opts.allowedCategories };
+  const catalogOpts = { allowedManufacturers: opts.allowedManufacturers, allowedCategories: opts.allowedCategories, ...(opts.draft ? { mode: 'draft' as const } : {}) };
   const p = validateProducts(rawProducts, catalogOpts);
   const c = validateChunks(rawChunks, catalogOpts);
   preIssues.merge(p.issues);

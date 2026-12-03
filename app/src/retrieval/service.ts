@@ -7,7 +7,7 @@ import type { RetrievalConfig } from '../config';
 import { checkMetaCompatibility, type EmbeddingConfig } from '../embedding/config';
 import type { Chunk, Product, VectorStore } from '../types';
 import { buildBm25Index, searchBm25, type Bm25Hit, type Bm25Index } from './bm25';
-import { filterCandidates, isUsableChunk } from './filter';
+import { filterCandidates, isUsableChunk, type Eligibility } from './filter';
 import { rrfFuse } from './fusion';
 import { extractErrorCodes } from './tokenize';
 import type {
@@ -34,6 +34,8 @@ export interface RetrievalServiceDeps {
   embedder: QueryEmbedder;
   retrieval: RetrievalConfig;
   embedding: EmbeddingConfig;
+  /** 개발 하니스 전용. 생략하면 공개 데이터 규칙(public). */
+  eligibility?: Eligibility;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -94,7 +96,7 @@ export class RetrievalService {
 
     // 1) 제품 필터
     const tf = performance.now();
-    const outcome = filterCandidates({ productId, products: this.deps.dataset.products, chunks: this.deps.dataset.chunks });
+    const outcome = filterCandidates({ productId, products: this.deps.dataset.products, chunks: this.deps.dataset.chunks, eligibility: this.deps.eligibility });
     diag.timingsMs.filter = performance.now() - tf;
     if (outcome.kind === 'unsupported') return finish('unsupported_product', outcome.reason, MESSAGES[outcome.reason] as string);
     diag.excludedNotUsable = outcome.excluded.notUsable;
@@ -103,7 +105,7 @@ export class RetrievalService {
     let candidates = outcome.candidates;
     if (!useFilter) {
       // 비교 실험 전용: 제품 연결 필터 해제. 지원 상태 검사는 위에서 이미 끝났다.
-      candidates = this.deps.dataset.chunks.filter(isUsableChunk);
+      candidates = this.deps.dataset.chunks.filter((c) => isUsableChunk(c, this.deps.eligibility));
       warnings.push({ code: 'FILTER_DISABLED', message: '제품 필터가 꺼져 있습니다(비교 실험 전용).' });
     }
     diag.candidateCount = candidates.length;

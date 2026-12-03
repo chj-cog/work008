@@ -13,7 +13,7 @@ import type { ChatClient, LlmMessage } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { PromptConfig, RetrievalConfig } from '../config';
 import { citationSpecOf, getPromptTemplate, validatePromptTemplate, type PromptTemplate } from '../prompts';
-import type { RetrievalResult, SearchOptions } from '../retrieval';
+import type { Eligibility, RetrievalResult, SearchOptions } from '../retrieval';
 import type { Chunk, MessageStatus, Product } from '../types';
 import { evaluateRequiredConditions, emptyReport, type RequiredConditionReport } from './conditions';
 import { expandRequired, findMissingRequired, makeUsage, selectEvidence, trimHistory } from './context';
@@ -51,6 +51,8 @@ export interface RagServiceDeps {
   /** 평가 실험에서 프롬프트를 교체할 때 사용. 없으면 prompt.promptVersion의 템플릿 */
   template?: PromptTemplate;
   searchOptions?: SearchOptions;
+  /** 개발 하니스 전용 검색 자격(기본 public). RetrievalService와 같은 값을 줘야 한다. */
+  eligibility?: Eligibility;
   /** 필수 조건 검증(E4). enforce(기본): 안전 조건 실패 시 생성 답변을 제공하지 않는다. off: 검증하지 않는다(실험·비교용) */
   conditionPolicy?: 'enforce' | 'off';
   /** 요청한 모델 이름(비밀 아님). 결과에 기록 */
@@ -268,12 +270,12 @@ export class RagService {
     let history = fullHistory;
     const fixed = (h: readonly LlmMessage[]) => sumChars(this.builder.build({ product, question, evidence: [], history: h, weakEvidence: weak }));
     const results = expandRequired(retrieval.results, this.chunkById, productId);
-    let selection = selectEvidence({ results, productId, product, chunkById: this.chunkById, cfg, template: this.template, fixedChars: fixed(history), itemChars });
+    let selection = selectEvidence({ results, productId, product, chunkById: this.chunkById, cfg, template: this.template, fixedChars: fixed(history), itemChars, eligibility: deps.eligibility });
     // 입력 예산이 부족하면 오래된 대화 기록부터 버린다(근거가 우선).
     const missingRequired = () => findMissingRequired(selection.selected, this.chunkById);
     while ((selection.selected.length === 0 || selection.blockedBy.length > 0 || missingRequired().length > 0) && history.length > 0) {
       history = history.slice(2);
-      selection = selectEvidence({ results, productId, product, chunkById: this.chunkById, cfg, template: this.template, fixedChars: fixed(history), itemChars });
+      selection = selectEvidence({ results, productId, product, chunkById: this.chunkById, cfg, template: this.template, fixedChars: fixed(history), itemChars, eligibility: deps.eligibility });
     }
     const excluded: ExcludedEvidence[] = selection.excluded;
     // 안전 관련 가능성이 있는 상위 근거를 예산 때문에 담지 못하면 불완전한 근거로 답하지 않는다(whole_chunk + block).

@@ -16,18 +16,30 @@ export type FilterOutcome =
   | { kind: 'unsupported'; reason: 'planned' | 'on_hold' | 'unknown_product'; product: Product | null }
   | { kind: 'no_candidates'; product: Product; excluded: ExcludedCounts };
 
-export function isUsableChunk(c: Chunk): boolean {
+/**
+ * 검색 대상 자격. 기본 `public`은 공개 데이터 규칙(reuse summary_ok + 적용 확인) 그대로다.
+ * `dev_*`는 개발 하니스에서만 명시적으로 켜는 옵션이다: 이용 조건(reuse)이 불명확한 비공개 초안을 검색해 보기 위한 것이며,
+ * 데이터의 reuse·applicability 값을 바꾸지 않는다. 운영 앱(App.tsx)은 이 옵션을 전달하지 않는다.
+ *   dev_unverified               reuse 무시, 적용 미확인(unconfirmed) 청크는 계속 제외
+ *   dev_unverified_with_general  reuse 무시, 적용 미확인 청크도 포함(제품군 일반 자료 실험군 — 모델 근거로 취급하지 않음)
+ */
+export const ELIGIBILITY_MODES = ['public', 'dev_unverified', 'dev_unverified_with_general'] as const;
+export type Eligibility = (typeof ELIGIBILITY_MODES)[number];
+
+export function isUsableChunk(c: Chunk, eligibility: Eligibility = 'public'): boolean {
+  if (eligibility === 'dev_unverified_with_general') return true;
+  if (eligibility === 'dev_unverified') return c.applicability !== 'unconfirmed';
   return c.reuse === 'summary_ok' && c.applicability !== 'unconfirmed';
 }
 
-export function filterCandidates(args: { productId: string; products: readonly Product[]; chunks: readonly Chunk[] }): FilterOutcome {
+export function filterCandidates(args: { productId: string; products: readonly Product[]; chunks: readonly Chunk[]; eligibility?: Eligibility }): FilterOutcome {
   const product = args.products.find((p) => p.id === args.productId) ?? null;
   if (!product) return { kind: 'unsupported', reason: 'unknown_product', product: null };
   if (product.supportStatus !== 'supported') {
     return { kind: 'unsupported', reason: product.supportStatus, product };
   }
   const linked = args.chunks.filter((c) => c.productIds.includes(product.id));
-  const candidates = linked.filter(isUsableChunk);
+  const candidates = linked.filter((c) => isUsableChunk(c, args.eligibility));
   const excluded = { notUsable: linked.length - candidates.length };
   if (candidates.length === 0) return { kind: 'no_candidates', product, excluded };
   return { kind: 'ok', product, candidates, excluded };

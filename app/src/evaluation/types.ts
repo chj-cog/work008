@@ -9,7 +9,8 @@ import type { RetrievalSettingsSnapshot } from '../generation/types';
 // ── 공통 ────────────────────────────────────────────────
 
 /** 가상 fixture 데이터 평가와 실제 운영 데이터 평가는 항상 구분해 보관·집계한다. */
-export const DATA_ORIGINS = ['fixture', 'operational'] as const;
+/** dev_web: 웹 자료 기반 개발용·미검증 데이터(비공식 자료 포함, 재사용 조건 불명). fixture·operational과 합산하지 않는다. */
+export const DATA_ORIGINS = ['fixture', 'operational', 'dev_web'] as const;
 export type DataOrigin = (typeof DATA_ORIGINS)[number];
 
 /** 항목 판정값(프로그램 검증·Judge·사람 공통). na=해당 없음, unsure=판단 불가 — 둘 다 통과율 계산에서 제외한다. */

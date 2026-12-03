@@ -7,6 +7,7 @@
  *   --allow-production        출력이 public/data일 때 필요 (기본 거부)
  *   --overwrite               출력 폴더의 기존 vectors/manifest 덮어쓰기
  *   --copy-sources            products.json/chunks.json도 출력 폴더에 복사
+ *   --draft                   비공개 초안 검증(reuse/applicability 공개 규칙 건너뜀). public/data에는 쓸 수 없음
  *   --manufacturers a,b       허용 제조사 (기본: data.config.json)
  *   --categories a,b          허용 제품군 (기본: data.config.json)
  *   --cache-dir <dir>         모델 캐시 폴더 (기본 .model-cache, 환경변수 MANUAL_AI_MODEL_CACHE)
@@ -25,6 +26,7 @@ const { values } = parseArgs({
     'allow-production': { type: 'boolean', default: false },
     overwrite: { type: 'boolean', default: false },
     'copy-sources': { type: 'boolean', default: false },
+    draft: { type: 'boolean', default: false },
     manufacturers: { type: 'string' },
     categories: { type: 'string' },
     'cache-dir': { type: 'string' },
@@ -54,6 +56,7 @@ async function main(): Promise<number> {
       allowProduction: values['allow-production'],
       overwrite: values.overwrite,
       copySources: values['copy-sources'],
+      draft: values.draft,
       onProgress: ({ done, total, chunkId }) => {
         const pct = total === 0 ? 100 : Math.floor((done / total) * 100);
         if (pct !== lastPct || done === total) {

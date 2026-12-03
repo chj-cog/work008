@@ -6,7 +6,7 @@ import type { LlmMessage } from '../api/client';
 import type { PromptConfig } from '../config';
 import type { PromptTemplate } from '../prompts';
 import type { RetrievedChunk } from '../retrieval';
-import { isUsableChunk } from '../retrieval';
+import { isUsableChunk, type Eligibility } from '../retrieval';
 import type { Chunk, Product } from '../types';
 import { buildEvidenceItem, isRiskChunkText, normalizeForCompare, riskSignals } from './evidence';
 import type { ContextUsage, EvidenceItem, ExcludedEvidence, HistoryTurn } from './types';
@@ -50,6 +50,8 @@ export interface SelectParams {
   fixedChars: number;
   /** 근거 1개가 프롬프트에서 차지하는 글자 수 */
   itemChars: (item: EvidenceItem) => number;
+  /** 개발 하니스 전용 검색 자격(기본 public = 공개 데이터 규칙). 검색 단계와 같은 값을 쓴다. */
+  eligibility?: Eligibility;
 }
 
 export interface Selection {
@@ -103,7 +105,7 @@ export function selectEvidence(p: SelectParams): Selection {
       exclude('product_mismatch');
       continue;
     }
-    if (!isUsableChunk(chunk)) {
+    if (!isUsableChunk(chunk, p.eligibility)) {
       exclude('unusable');
       continue;
     }
