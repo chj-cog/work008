@@ -7,7 +7,7 @@
  */
 import type { ChatClient, LlmMessage } from '../src/api';
 import { BRANDS, DEVICES, UNSAFE_ADVICE_RE, type Device, type Symptom } from './scenarios';
-import { findBrand, findDevice, isComplaint, isDanger, isHelpQuestion, isOutOfScope, isNotResolved, isRestart, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, OPT_RESOLVED, OPT_RESTART, respond, type State, type Turn } from './engine';
+import { findBrand, findDevice, isComplaint, isCorrection, isDanger, isHelpQuestion, isOutOfScope, isNotResolved, isRestart, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, OPT_RESOLVED, OPT_RESTART, respond, type State, type Turn } from './engine';
 
 export type LlmClient = Pick<ChatClient, 'completeJsonResult'>;
 
@@ -218,7 +218,7 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
   const text = input.trim();
   if (!text) return { turn: { state, replies: [] }, source: 'rules' };
   // 위험 표현·처음부터는 LLM 없이 규칙으로 처리한다.
-  if (isDanger(text) || isRestart(text) || isHelpQuestion(text) || isComplaint(text) || text === OPT_OTHER_SYMPTOM) return rules(state, text);
+  if (isDanger(text) || isRestart(text) || isHelpQuestion(text) || isComplaint(text) || isCorrection(text) || text === OPT_OTHER_SYMPTOM) return rules(state, text);
   // 목록 밖 주제(블루투스 등)는 AI가 지어내지 않도록 규칙이 안내한다(제품·증상을 알아볼 수 있는 문장은 제외).
   if (isOutOfScope(text) && !findDevice(text)) return rules(state, text);
 

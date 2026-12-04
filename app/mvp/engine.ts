@@ -142,11 +142,17 @@ export function isHelpQuestion(input: string): boolean {
 }
 
 const COMPLAINT_RE = /뭔소리|무슨소리|뭐라는|뭔말|무슨말|야임마|이새끼|바보|멍청|장난|짜증|답답|왜자꾸|같은말|똑같은말|똑같은답|말이안통|못알아|알아듣/;
+const CORRECTION_RE = /그말이아니|그게아니|그거아니|그런게아니|아니라고|아니그게|그뜻이아니/;
 const OUT_OF_SCOPE_RE = /블루투스|에어팟|이어폰|프린터|공유기|게임|카메라|비밀번호|해킹|바이러스|환불|배송|가격|구매|추천/;
 
 /** 불만·욕설·되묻기("뭔소리야", "같은 말만 해") 인지. 증상 분류·미해결 판정보다 먼저 본다. */
 export function isComplaint(input: string): boolean {
   return COMPLAINT_RE.test(norm(input));
+}
+
+/** "그 말이 아니라…"처럼 방금 이해가 틀렸다고 바로잡는 말인지. */
+export function isCorrection(input: string): boolean {
+  return CORRECTION_RE.test(norm(input));
 }
 
 /** 이 서비스가 다루지 않는 주제(블루투스·환불 등)인지. 제품·증상을 못 찾았을 때만 쓴다. */
@@ -183,6 +189,12 @@ export function respond(state: State, input: string): Turn {
   if (isHelpQuestion(text)) {
     const cur = DEVICES.find((d) => d.id === state.deviceId);
     return cur ? askSymptom({ ...state, misses: 0 }, cur, '지금 도와드릴 수 있는 증상은 아래와 같아요. ') : askDevice(state, '제품별로 증상을 안내해 드려요. ');
+  }
+
+  // 2-1b) 바로잡는 말("그 말이 아니라") → 이해가 틀렸음을 인정하고 증상을 다시 고르게 한다.
+  if (isCorrection(text)) {
+    const cur1 = DEVICES.find((d) => d.id === state.deviceId);
+    return cur1 ? askSymptom({ ...state, misses: 0 }, cur1, '제가 잘못 이해했네요. 아래에서 가장 가까운 증상을 골라 주시거나 어떤 소리·모습인지 다시 말씀해 주세요.\n') : askDevice(state, '제가 잘못 이해했네요. ');
   }
 
   // 2-2) 불만·욕설: 사과하고 지금 단계를 더 쉽게 다시 설명한다(같은 문구 반복 금지). 반복되면 서비스센터를 안내한다.

@@ -275,3 +275,20 @@ describe('반복 응답 방지', () => {
     expect(respond(start().state, '블루투스가 안돼').replies[0]?.text).toContain('다루지 않는');
   });
 });
+
+describe('경고음·바로잡는 말 (실제 대화)', () => {
+  it.each([['세탁기에서 비프음이 나요'], ['세탁기에서 삑삑 소리가 나요'], ['세탁기에서 띠리링 하는 소리가 나요'], ['세탁기에서 경고음이 울려요']])('%s → 경고음·에러 증상', (text) => {
+    expect(sym(text)).toEqual({ device: 'washer', symptom: 'water' });
+  });
+  it('이상한 소리는 진동·소음, 안내 중 "비프음"은 증상 전환', () => {
+    expect(sym('세탁기에서 이상한 소리가 나')).toEqual({ device: 'washer', symptom: 'noise' });
+    const s: State = { stage: 'solving', deviceId: 'washer', symptomId: 'noise', step: 0, misses: 0 };
+    expect(respond(s, '비프음').state).toMatchObject({ symptomId: 'water', step: 0 });
+  });
+  it('"아니 그말이 아니라"는 단계를 넘기지 않고 증상을 다시 고르게 한다', () => {
+    const s: State = { stage: 'solving', deviceId: 'washer', symptomId: 'noise', step: 0, misses: 0 };
+    const t = respond(s, '아니 그말이 아니라');
+    expect(t.state.stage).toBe('need_symptom');
+    expect(t.replies[0]?.text).toContain('잘못 이해');
+  });
+});
