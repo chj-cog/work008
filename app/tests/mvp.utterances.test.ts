@@ -198,3 +198,14 @@ describe('답변 범위가 좁게 유지된다', () => {
     expect(respond(s, OPT_RESTART).state.stage).toBe('need_device');
   });
 });
+
+describe('실제 대화에서 나온 파손 표현', () => {
+  it.each([['폰 떨어짐'], ['폰을 떨어뜨렸어요'], ['떨어졌다니까?']])('%s → 스마트폰 파손', (text) => {
+    expect(respond(start().state, text.startsWith('떨어졌') ? '폰 ' + text : text).state).toMatchObject({ deviceId: 'phone', symptomId: 'broken' });
+  });
+
+  it('충전 안내 중 "떨어졌다니까?"라고 하면 파손 안내로 전환한다', () => {
+    const s: State = { stage: 'solving', deviceId: 'phone', symptomId: 'charging', step: 0, misses: 0 };
+    expect(respond(s, '떨어졌다니까?').state).toMatchObject({ symptomId: 'broken', step: 0 });
+  });
+});

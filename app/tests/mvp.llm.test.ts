@@ -488,3 +488,12 @@ describe('symptomId가 비었을 때 안내 문장으로 증상·단계 추정',
     expect(inferStep(washer, noise.steps[0] ?? '')).toMatchObject({ symptom: { id: 'noise' }, step: 0 });
   });
 });
+
+describe('다른 증상 언급 무시 방어', () => {
+  it('해결 안내 중 다른 증상(파손)을 말했는데 AI가 같은 단계를 반복하면 규칙 봇의 전환을 따른다', async () => {
+    const state: State = { stage: 'solving', deviceId: 'monitor', symptomId: 'no-picture', step: 0, misses: 0 };
+    const o = await run(scripted(solveReply()).client, '화면이 깨졌다니까?', state);
+    expect(o.source).toBe('rules');
+    expect(o.turn.state).toMatchObject({ symptomId: 'broken', step: 0 });
+  });
+});

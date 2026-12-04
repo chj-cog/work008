@@ -289,6 +289,11 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
       if (!dev || !sym || step === null || step < 0 || step >= sym.steps.length) return rules(ruleState, text, 'AI가 고른 증상·단계가 자료와 맞지 않아 기본 모드로 답했어요.');
       // "아직 안 돼요"인데 같은 단계(또는 앞 단계)를 반복하면 대화가 제자리에 멈춘다.
       if (state.stage === 'solving' && sym.id === state.symptomId && isNotResolved(text) && step <= state.step) return rules(ruleState, text, 'AI가 다음 단계로 넘어가지 않아 기본 모드로 답했어요.');
+      // 규칙이 다른 증상으로 읽는 문장인데 AI가 지금 증상·단계를 그대로 반복하면 규칙 봇의 전환을 따른다.
+      if (state.stage === 'solving' && sym.id === state.symptomId && step === state.step) {
+        const viaRules = respond(ruleState, text).state;
+        if (viaRules.symptomId && viaRules.symptomId !== state.symptomId) return rules(ruleState, text, 'AI가 다른 증상 언급을 반영하지 않아 기본 모드로 답했어요.');
+      }
       if (groundedness(r.message, sym.steps[step] ?? '') < GROUNDED_MIN) return rules(ruleState, text, 'AI 안내가 자료와 충분히 일치하지 않아 기본 모드로 답했어요.');
       const extra = r.options.filter((o) => o !== OPT_RESOLVED && o !== OPT_NOT_RESOLVED);
       return done({ ...keep, stage: 'solving', deviceId: dev.id, symptomId: sym.id, step }, [OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, ...extra.filter((o) => o !== OPT_OTHER_SYMPTOM)].slice(0, 4));
