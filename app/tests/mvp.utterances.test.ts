@@ -292,3 +292,18 @@ describe('경고음·바로잡는 말 (실제 대화)', () => {
     expect(t.replies[0]?.text).toContain('잘못 이해');
   });
 });
+
+describe('같은 증상 재언급 = 아직 안 됨 (실제 대화)', () => {
+  const at = (step: number): State => ({ stage: 'solving', deviceId: 'laptop', symptomId: 'power', step, misses: 0 });
+  it('마지막 단계에서 "충전 표시가 안나와"라고 하면 서비스센터로 마무리한다', () => {
+    const t = respond(at(2), '충전 표시가 안나와');
+    expect(t.state.stage).toBe('after');
+    expect(t.replies[0]?.text).toContain('서비스센터');
+  });
+  it('중간 단계에서는 다음 단계로 넘어간다', () => {
+    expect(respond(at(0), '충전이 안돼').state).toMatchObject({ stage: 'solving', step: 1 });
+  });
+  it('해결 표현이 섞이면 해결로 본다', () => {
+    expect(respond(at(0), '충전 이제 잘돼요').state.stage).toBe('after');
+  });
+});

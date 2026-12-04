@@ -251,7 +251,9 @@ ${step}
   if (state.stage === 'solving') {
     const active = current.symptoms.find((s) => s.id === state.symptomId);
     if (!active) return askSymptom(base, current);
-    const notResolved = text === OPT_NOT_RESOLVED || NOT_RESOLVED_RE.test(t);
+    // 같은 증상을 다시 말하면("충전 표시가 안 나와") 해결 표현이 없는 한 '아직'으로 본다.
+    const restated = sym?.id === active.id && text !== OPT_RESOLVED && !RESOLVED_RE.test(t);
+    const notResolved = text === OPT_NOT_RESOLVED || NOT_RESOLVED_RE.test(t) || restated;
     // 다른 증상을 말한 경우 그 증상으로 전환(같은 증상 재언급은 '아직'으로 간주)
     if (sym && sym.id !== active.id && text !== OPT_NOT_RESOLVED && text !== OPT_RESOLVED) return presentStep(base, current, sym, 0, true);
     if (notResolved) {
