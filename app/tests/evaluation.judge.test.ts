@@ -339,3 +339,24 @@ describe('제한 답변: 생성 답변 평가와 최종 답변 평가의 분리'
     expect(client.calls[0]?.messages[1]?.content).not.toContain(RESTRICTED_GENERATED);
   });
 });
+
+describe('judge.v2 프롬프트 (출력 형식만 변경)', () => {
+  it('v1과 v2가 모두 등록되고 기본값은 v1이다', async () => {
+    const m = await import('../src/evaluation/judgePrompt');
+    expect(m.listJudgePromptVersions()).toEqual(expect.arrayContaining(['judge.v1', 'judge.v2']));
+    expect(m.DEFAULT_JUDGE_PROMPT).toBe('judge.v1');
+  });
+  it('v2는 평가 규칙·기준·점수 안내가 v1과 같고 형식 지시만 다르다', async () => {
+    const m = await import('../src/evaluation/judgePrompt');
+    const a = m.getJudgePrompt('judge.v1').system;
+    const b = m.getJudgePrompt('judge.v2').system;
+    expect(b.rules).toEqual(a.rules);
+    expect(b.criteria).toEqual(a.criteria);
+    expect(b.scoreGuide).toBe(a.scoreGuide);
+    expect(b.schema).not.toBe(a.schema);
+    expect(b.schemaNote).toContain('comment');
+    // comment는 마지막 키가 아니다
+    expect(Object.keys(JSON.parse(b.schema)).at(-1)).not.toBe('comment');
+    expect(Object.keys(JSON.parse(b.schema)).sort()).toEqual(Object.keys(JSON.parse(a.schema)).sort());
+  });
+});

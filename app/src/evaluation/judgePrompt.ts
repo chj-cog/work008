@@ -1,6 +1,7 @@
 /** Judge 프롬프트 조립. 문구는 prompts/judge.*.json(버전 파일)에서만 바꾼다. 평가 대상 텍스트는 구분선 안에 넣고 구분선 위조를 막는다. */
 import type { LlmMessage } from '../api/client';
 import judgeV1 from './prompts/judge.v1.json';
+import judgeV2 from './prompts/judge.v2.json';
 import type { JudgeTarget } from './types';
 
 export interface JudgePromptTemplate {
@@ -12,7 +13,7 @@ export interface JudgePromptTemplate {
   labels: { product: string; question: string; evidence: string; evidenceNone: string; answer: string; program: string };
 }
 
-const TEMPLATES: Record<string, JudgePromptTemplate> = { [judgeV1.id]: judgeV1 as JudgePromptTemplate };
+const TEMPLATES: Record<string, JudgePromptTemplate> = { [judgeV1.id]: judgeV1 as JudgePromptTemplate, [judgeV2.id]: judgeV2 as JudgePromptTemplate };
 export const DEFAULT_JUDGE_PROMPT = judgeV1.id;
 
 export function listJudgePromptVersions(): string[] {

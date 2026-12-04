@@ -23,7 +23,7 @@ import { parseArgs } from 'node:util';
 import { ApiError, createApiClientConfig, createOpenAiClient } from '../src/api';
 import { loadConfig } from '../src/config';
 import { loadEmbeddingConfig } from '../src/embedding';
-import { buildEvaluationRecord, createEvaluationStore, createJudgeClients, DEFAULT_JUDGE_PROMPT, EvaluationService, EXPERIMENT_VARIABLES, LlmJudge, runExperiment, validateExperiment, type ExperimentArm, type ExperimentConfig, type ExperimentVariable, type RunCase } from '../src/evaluation';
+import { buildEvaluationRecord, createEvaluationStore, createJudgeClients, DEFAULT_JUDGE_PROMPT, EvaluationService, EXPERIMENT_VARIABLES, listJudgePromptVersions, LlmJudge, runExperiment, validateExperiment, type ExperimentArm, type ExperimentConfig, type ExperimentVariable, type RunCase } from '../src/evaluation';
 import { RagService } from '../src/generation';
 import { listPromptVersions } from '../src/prompts';
 import { RetrievalService } from '../src/retrieval';
@@ -64,6 +64,9 @@ const practice = values.practice || process.env.MANUAL_AI_PRACTICE_MODE === '1';
 const key = process.env.MANUAL_AI_API_KEY ?? (practice ? 'local' : '');
 const modelName = process.env.MANUAL_AI_API_MODEL ?? cfgAll.api.defaultModel;
 const judgeModel = process.env.MANUAL_AI_JUDGE_MODEL ?? modelName;
+// Judge 프롬프트 버전(기본 judge.v1). 비교 실험 중에는 모든 조가 같은 값을 쓴다.
+const judgePromptVersion = process.env.MANUAL_AI_JUDGE_PROMPT ?? DEFAULT_JUDGE_PROMPT;
+if (!listJudgePromptVersions().includes(judgePromptVersion)) fail(`알 수 없는 Judge 프롬프트: ${judgePromptVersion} (가능: ${listJudgePromptVersions().join(', ')})`);
 
 const baselineConfig: ExperimentConfig = {
   retrievalMode: cfgAll.retrieval.mode,
@@ -73,7 +76,7 @@ const baselineConfig: ExperimentConfig = {
   generationModel: modelName,
   temperature: cfgAll.api.temperature,
   judgeModel,
-  judgePromptVersion: DEFAULT_JUDGE_PROMPT,
+  judgePromptVersion,
 };
 
 function withValue(v: string): ExperimentConfig {
@@ -141,7 +144,7 @@ async function live(): Promise<number> {
     const dataset = await loadDatasetDir(FIXTURE);
     const client = createOpenAiClient(createApiClientConfig(settings, cfgAll.api, cfgAll.apiProfiles));
     const judgeClients = createJudgeClients({ ...settings, model: judgeModel }, cfgAll.api, cfgAll.apiProfiles);
-    const judge = values['no-judge'] ? null : new LlmJudge({ ...judgeClients, judgeModel });
+    const judge = values['no-judge'] ? null : new LlmJudge({ ...judgeClients, judgeModel, promptVersion: judgePromptVersion });
     const store = createEvaluationStore(createMemoryDb());
     const svc = new EvaluationService(store, judge);
     const productById = new Map(RAG_PRODUCTS.map((p) => [p.id, p]));
