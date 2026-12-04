@@ -37,7 +37,7 @@ export const OPT_OTHER = '기타 (목록에 없어요)';
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
 
-const NOT_RESOLVED_RE = /아직|안돼|안되|안됐|안됨|여전|그대로|똑같|마찬가지|못고|실패|소용없|효과없|안나아/;
+const NOT_RESOLVED_RE = /아직|안돼|안되|안됐|안됨|여전|그대로(?:예요|에요|네|입니다|인데|야|라서)|똑같|마찬가지|못고|실패|소용없|효과없|안나아/;
 const RESOLVED_RE = /해결|고쳐|고마워|감사|잘돼|잘되|잘나와|정상|됐어요|되었어|나았/;
 const RESTART_RE = /처음부터|다시시작|새로|다른제품/;
 
@@ -114,6 +114,16 @@ function escalate(state: State): Turn {
     state: { ...state, stage: 'after' },
     replies: [{ text: `준비한 방법을 모두 시도하셨네요. ${SERVICE_CENTER_MESSAGE}`, options: [OPT_OTHER_SYMPTOM, OPT_RESTART] }],
   };
+}
+
+/** '처음부터'·'다른 제품 문의' 같은 새로 시작 요청인지. */
+export function isRestart(input: string): boolean {
+  return input.trim() === OPT_RESTART || RESTART_RE.test(norm(input));
+}
+
+/** 사용자가 해결되지 않았다고 말하는 입력인지(버튼 또는 자유 문장). */
+export function isNotResolved(input: string): boolean {
+  return input.trim() === OPT_NOT_RESOLVED || NOT_RESOLVED_RE.test(norm(input));
 }
 
 /** 위험 표현(연기·감전 등) 포함 여부. LLM 호출 전에 먼저 검사한다. */

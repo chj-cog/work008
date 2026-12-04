@@ -47,11 +47,31 @@ function pickStorage(): StorageLike {
 
 type Mode = 'rules' | 'ai' | 'mock';
 
+/** 서버 종류: vLLM은 chat_template_kwargs를 보내고, 일반 OpenAI 호환(Ollama 등)은 보내지 않는다. */
+type ServerProfile = 'vllm' | 'openai-compatible';
+const PROFILE_KEY = 'manual-ai.mvpServerProfile';
+const OLLAMA_URL = 'http://localhost:11434';
+function loadProfile(): ServerProfile {
+  try {
+    return pickStorage().getItem(PROFILE_KEY) === 'openai-compatible' ? 'openai-compatible' : 'vllm';
+  } catch {
+    return 'vllm';
+  }
+}
+function saveProfile(p: ServerProfile): void {
+  try {
+    pickStorage().setItem(PROFILE_KEY, p);
+  } catch {
+    /* 저장소를 쓸 수 없으면 이 세션에서만 적용 */
+  }
+}
+
 function Chat() {
   const useMock = useMemo(() => new URLSearchParams(location.search).get('mock') === '1', []);
   const [store] = useState(() => createLocalSettingsStore(pickStorage()));
   const [settings, setSettings] = useState<ApiSettings>(() => store.load() ?? createDefaultApiSettings(config.api));
   const [aiOn, setAiOn] = useState(true);
+  const [profile, setProfile] = useState<ServerProfile>(loadProfile);
   const [mockClient] = useState<LlmClient | null>(() => (useMock ? createMockLlm() : null));
 
   const [initial] = useState(start);
@@ -70,11 +90,11 @@ function Chat() {
   const realClient = useMemo<LlmClient | null>(() => {
     if (!configured) return null;
     try {
-      return createOpenAiClient(createApiClientConfig(settings, config.api, config.apiProfiles, { maxTokens: 700, judgeTemperature: 0.3 }));
+      return createOpenAiClient(createApiClientConfig(settings, config.api, config.apiProfiles, { maxTokens: 700, judgeTemperature: 0.3, serverProfile: profile }));
     } catch {
       return null;
     }
-  }, [configured, settings]);
+  }, [configured, settings, profile]);
 
   useEffect(() => {
     const el = logRef.current;
@@ -147,6 +167,11 @@ function Chat() {
           settings={settings}
           aiOn={aiOn}
           onAiOn={setAiOn}
+          profile={profile}
+          onProfile={(p) => {
+            saveProfile(p);
+            setProfile(p);
+          }}
           onSave={(s) => {
             store.save(s);
             setSettings(s);
@@ -177,12 +202,13 @@ function Chat() {
   );
 }
 
-function ConnectionPanel({ settings, aiOn, onAiOn, onSave }: { settings: ApiSettings; aiOn: boolean; onAiOn: (v: boolean) => void; onSave: (s: ApiSettings) => void }) {
+function ConnectionPanel({ settings, aiOn, onAiOn, profile, onProfile, onSave }: { settings: ApiSettings; aiOn: boolean; onAiOn: (v: boolean) => void; profile: ServerProfile; onProfile: (p: ServerProfile) => void; onSave: (s: ApiSettings) => void }) {
   const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
   const [model, setModel] = useState(settings.model);
   const [apiKey, setApiKey] = useState(settings.apiKey);
   const [msg, setMsg] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [models, setModels] = useState<string[]>([]);
 
   const normalized = () => {
     const r = validateApiSettings({ baseUrl, model, apiKey });
@@ -203,7 +229,8 @@ function ConnectionPanel({ settings, aiOn, onAiOn, onSave }: { settings: ApiSett
     setChecking(true);
     setMsg(null);
     try {
-      const r: ConnectionCheck = await createOpenAiClient(createApiClientConfig(n, config.api, config.apiProfiles)).checkConnection();
+      const r: ConnectionCheck = await createOpenAiClient(createApiClientConfig(n, config.api, config.apiProfiles, { serverProfile: profile })).checkConnection();
+      setModels(r.models.slice(0, 50));
       setMsg(r.ok ? (r.modelFound ? '연결되었습니다.' : '연결되었지만 입력한 모델명을 서버에서 찾지 못했습니다.') : (r.error?.message ?? '연결하지 못했습니다.'));
     } catch (e2) {
       setMsg(e2 instanceof Error ? e2.message : '연결 확인 중 오류가 발생했습니다.');
@@ -217,7 +244,17 @@ function ConnectionPanel({ settings, aiOn, onAiOn, onSave }: { settings: ApiSett
       <summary>AI 연결 설정</summary>
       <form onSubmit={save}>
         <label>서버 주소<input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://… (/v1 자동 보정)" autoComplete="off" /></label>
-        <label>모델명<input value={model} onChange={(e) => setModel(e.target.value)} autoComplete="off" /></label>
+        <label>서버 종류
+          <select value={profile} onChange={(e) => onProfile(e.target.value as ServerProfile)}>
+            <option value="vllm">vLLM</option>
+            <option value="openai-compatible">일반 OpenAI 호환 (Ollama 등)</option>
+          </select>
+        </label>
+        <label>모델명<input value={model} onChange={(e) => setModel(e.target.value)} list="mvp-models" autoComplete="off" /></label>
+        <datalist id="mvp-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
+        <div className="row">
+          <button type="button" onClick={() => { setBaseUrl(OLLAMA_URL); onProfile('openai-compatible'); setMsg('로컬 Ollama 주소를 채웠습니다. 모델명을 입력(또는 연결 확인 후 목록에서 선택)하고 저장하세요.'); }}>Ollama 기본값 채우기</button>
+        </div>
         <label>API 키(선택)<input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="off" /></label>
         <label className="inline"><input type="checkbox" checked={aiOn} onChange={(e) => onAiOn(e.target.checked)} /> AI 모드 사용(끄면 기본 모드)</label>
         <div className="row">

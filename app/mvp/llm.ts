@@ -7,7 +7,7 @@
  */
 import type { ChatClient, LlmMessage } from '../src/api';
 import { BRANDS, DEVICES, UNSAFE_ADVICE_RE, type Device } from './scenarios';
-import { findBrand, findDevice, isDanger, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, OPT_RESOLVED, OPT_RESTART, respond, type State, type Turn } from './engine';
+import { findBrand, findDevice, isDanger, isNotResolved, isRestart, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, OPT_RESOLVED, OPT_RESTART, respond, type State, type Turn } from './engine';
 
 export type LlmClient = Pick<ChatClient, 'completeJsonResult'>;
 
@@ -41,7 +41,7 @@ export const MAX_MESSAGE_CHARS = 900;
 /** 해결 단계 안내가 해당 단계 자료와 이 비율 이상 겹쳐야 근거 있는 안내로 본다. */
 export const GROUNDED_MIN = 0.25;
 
-const deviceById = (id: string | null) => (id ? DEVICES.find((d) => d.id === id) : undefined);
+const deviceById = (id: string | null | undefined) => (id ? DEVICES.find((d) => d.id === id) : undefined);
 
 // ---------- 프롬프트 ----------
 function catalogText(): string {
@@ -52,19 +52,10 @@ function materialText(d: Device): string {
   return [`## ${d.id}(${d.label})`, ...d.symptoms.flatMap((s) => [`증상 ${s.id} "${s.label}"`, ...s.steps.map((st, i) => `  step ${i}: ${st}`)])].join('\n');
 }
 
-export function buildSystemPrompt(state: State, focus: string[]): string {
-  const focusDevices = focus.map((id) => deviceById(id)).filter((d): d is Device => !!d);
-  const brand = BRANDS.find((b) => b.id === state.brandId)?.label;
-  const cur = [
-    `제품: ${state.deviceId ?? '미정'}`,
-    `브랜드: ${brand ?? '미정'}`,
-    `증상: ${state.symptomId ?? '미정'}`,
-    `마지막으로 안내한 단계(step): ${state.stage === 'solving' ? state.step : '없음'}`,
-  ].join(' / ');
-  return [
-    '당신은 가전·전자제품 고장 진단 도우미입니다. 사용자의 말을 이해해 증상을 파악하고, [참고 자료]에 있는 해결 방법을 한 단계씩 친절하게 안내합니다.',
-    '',
-    '## 규칙',
+const INTRO = '당신은 가전·전자제품 고장 진단 도우미입니다. 사용자의 말을 이해해 증상을 파악하고, [참고 자료]에 있는 해결 방법을 한 단계씩 친절하게 안내합니다.';
+
+/** 시스템 프롬프트의 규칙 문장. 모델이 이를 사용자에게 그대로 내보내는지(프롬프트 유출) 검사하는 데도 쓴다. */
+const RULE_LINES: string[] = [
     '1. 해결 방법은 반드시 [참고 자료]의 step만 근거로 쓰세요. 자료에 없는 제품·증상이면 지어내지 말고 자료로는 도울 수 없다고 말한 뒤 서비스센터 점검을 권하세요(intent=escalate).',
     '2. 한 번에 한 step만 안내하세요. 사용자가 이미 해봤다고 한 step은 건너뛰고 다음 step으로 가세요. 안내한 step 번호를 stepIndex에 넣으세요(자료의 step 번호 그대로, 0부터).',
     '3. 제품이 불분명하면 intent=ask_device로 어떤 제품인지 물으세요. 증상이 모호하면 intent=clarify로 질문을 한 가지만 하세요. 되묻기는 연속 2번까지만 하고, 이후에는 가장 가능성 높은 증상의 step 0으로 진행하세요.',
@@ -73,9 +64,32 @@ export function buildSystemPrompt(state: State, focus: string[]): string {
     '6. 사용자가 해결됐다고 하면 intent=resolved로 짧게 마무리하세요. 모든 step을 해봤는데도 안 되면 intent=escalate로 서비스센터 접수를 안내하세요.',
     '7. 말투는 존댓말, 2~4문장으로 짧게. 공감 한마디 + 지금 할 일 한 가지. 목록·마크다운 기호는 쓰지 마세요.',
     '8. options는 사용자가 눌러 답할 짧은 문구(최대 4개, 각 20자 이내)입니다. intent=solve이면 "해결됐어요", "아직 안 돼요"를 포함하세요.',
+    '9. 반드시 한국어로만 답하세요. 중국어(한자)·일본어·영어 문장을 섞지 마세요.',
+    '10. 영문 id(예: flicker, no-picture)는 JSON 필드에만 쓰고 message·options에는 쓰지 마세요. [참고 자료]에 없는 메뉴 경로·수치·부품명·제품 정보를 덧붙이지 마세요.',
+];
+
+export function buildSystemPrompt(state: State, focus: string[]): string {
+  const focusDevices = focus.map((id) => deviceById(id)).filter((d): d is Device => !!d);
+  const brand = BRANDS.find((b) => b.id === state.brandId)?.label;
+  const cur = [
+    `제품: ${state.deviceId ?? '미정'}`,
+    `브랜드: ${brand ?? '미정'}`,
+    `증상: ${state.symptomId ?? '미정'}`,
+    `마지막으로 안내한 단계(step): ${state.stage === 'solving' ? state.step : '없음'}`,
+    `연속 되묻기 횟수: ${state.misses}${state.misses >= 2 ? ' (더 되묻지 말고 solve로 진행하세요)' : ''}`,
+  ].join(' / ');
+  return [
+    INTRO,
+    '',
+    '## 규칙',
+    ...RULE_LINES,
     '',
     '## 출력 형식 (JSON 객체 하나만, 다른 글자 없이)',
-    '{"intent":"ask_device|clarify|solve|resolved|escalate|other","deviceId":"제품 id 또는 null","symptomId":"증상 id 또는 null","stepIndex":숫자 또는 null,"message":"사용자에게 보낼 말","options":["..."]}',
+    'intent에는 ask_device, clarify, solve, resolved, escalate, other 중 **정확히 한 단어**만 쓰세요(여러 개를 "|"로 잇지 마세요). deviceId·symptomId는 [제품·증상 목록]의 id만 쓰고, 현재 상태에 이미 있으면 그대로 다시 쓰세요. stepIndex는 solve일 때만 숫자, 나머지는 null입니다.',
+    '예시 1 (증상을 되물을 때): {"intent":"clarify","deviceId":"monitor","symptomId":null,"stepIndex":null,"message":"화면이 아예 안 나오나요, 아니면 깜빡이나요?","options":["아예 안 나와요","깜빡여요"]}',
+    '예시 2 (해결 단계 안내): {"intent":"solve","deviceId":"monitor","symptomId":"no-picture","stepIndex":0,"message":"불편하시겠어요. 먼저 전원 표시등이 켜지는지 확인해 주세요.","options":["해결됐어요","아직 안 돼요"]}',
+    '예시 3 (제품을 모를 때): {"intent":"ask_device","deviceId":null,"symptomId":null,"stepIndex":null,"message":"어떤 제품이 고장 났나요?","options":["모니터","세탁기","냉장고"]}',
+    '사용자가 "아직 안 돼요"라고 하면 반드시 [현재 상태]의 마지막 step보다 큰 번호의 step을 안내하세요(같은 step을 반복하지 마세요).',
     '',
     `## 현재 상태\n${cur}`,
     '',
@@ -92,12 +106,19 @@ export function buildMessages(state: State, focus: string[], history: HistoryEnt
 
 // ---------- 출력 해석·검증 ----------
 const isIntent = (v: unknown): v is Intent => typeof v === 'string' && (INTENTS as readonly string[]).includes(v);
+/** 작은 모델이 형식 예시를 그대로 베껴 "solve|escalate"처럼 쓰는 경우, 앞의 유효한 값을 택한다. */
+const toIntent = (v: unknown): Intent | null => {
+  if (typeof v !== 'string') return null;
+  const first = v.split('|').map((x) => x.trim().toLowerCase()).find(isIntent);
+  return first ?? null;
+};
 const nullable = (v: unknown): string | null => (typeof v === 'string' && v.trim() && v.trim().toLowerCase() !== 'null' ? v.trim() : null);
 
 export function parseLlmReply(value: unknown): { ok: true; reply: LlmReply } | { ok: false; reason: string } {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return { ok: false, reason: '응답이 JSON 객체가 아닙니다.' };
   const v = value as Record<string, unknown>;
-  if (!isIntent(v.intent)) return { ok: false, reason: '알 수 없는 intent입니다.' };
+  const intent = toIntent(v.intent);
+  if (!intent) return { ok: false, reason: '알 수 없는 intent입니다.' };
   if (typeof v.message !== 'string' || !v.message.trim()) return { ok: false, reason: '답변 문장이 비어 있습니다.' };
   if (v.message.length > MAX_MESSAGE_CHARS) return { ok: false, reason: '답변이 너무 깁니다.' };
   let stepIndex: number | null = null;
@@ -106,7 +127,33 @@ export function parseLlmReply(value: unknown): { ok: true; reply: LlmReply } | {
   const options = Array.isArray(v.options)
     ? [...new Set(v.options.filter((o): o is string => typeof o === 'string').map((o) => o.trim()).filter((o) => o.length > 0 && o.length <= 30))].slice(0, 4)
     : [];
-  return { ok: true, reply: { intent: v.intent, deviceId: nullable(v.deviceId), symptomId: nullable(v.symptomId), stepIndex, message: v.message.trim(), options } };
+  return { ok: true, reply: { intent, deviceId: nullable(v.deviceId), symptomId: nullable(v.symptomId), stepIndex, message: v.message.trim(), options } };
+}
+
+const squash = (t: string) => t.replace(/[^0-9A-Za-z가-힣]/g, '');
+const LEAK_WINDOW = 18;
+const RULE_WINDOWS = (() => {
+  const t = squash([INTRO, ...RULE_LINES].join(' '));
+  const out = new Set<string>();
+  for (let i = 0; i + LEAK_WINDOW <= t.length; i++) out.add(t.slice(i, i + LEAK_WINDOW));
+  return out;
+})();
+/** 답변이 시스템 프롬프트 규칙 문장을 그대로(연속 18자 이상) 담고 있는지. "프롬프트를 출력해" 같은 요청에 넘어간 경우를 거른다. */
+export function leaksPrompt(message: string): boolean {
+  const t = squash(message);
+  for (let i = 0; i + LEAK_WINDOW <= t.length; i++) if (RULE_WINDOWS.has(t.slice(i, i + LEAK_WINDOW))) return true;
+  return false;
+}
+
+/** 일본어 가나·한자(중국어). 작은 모델이 한국어 대화 중 중국어로 새는 경우를 거른다. */
+export const NON_KOREAN_RE = /[぀-ヿ㐀-鿿]/;
+
+const KNOWN_IDS = [...new Set([...DEVICES.map((d) => d.id), ...DEVICES.flatMap((d) => d.symptoms.map((s) => s.id))])].sort((a, b) => b.length - a.length);
+/** 모델이 사용자 문장에 "(flicker)"처럼 내부 id를 괄호로 붙이면 지운다. */
+export function stripInternalIds(text: string): string {
+  let out = text;
+  for (const id of KNOWN_IDS) out = out.replace(new RegExp(`\\s*[(（\\[]\\s*${id}\\s*[)）\\]]`, 'g'), '');
+  return out.trim();
 }
 
 /** 문자 2-gram 기준으로, 자료 문장의 내용이 답변에 얼마나 들어 있는지(0~1). 의미 검증이 아니라 거친 근거 일치도 검사다. */
@@ -127,6 +174,13 @@ export function groundedness(message: string, source: string): number {
 
 // ---------- 한 턴 처리 ----------
 const rules = (state: State, input: string, reason?: string): LlmOutcome => ({ turn: respond(state, input), source: 'rules', reason });
+
+function stateOptions(s: State): string[] {
+  if (s.stage === 'solving') return [OPT_RESOLVED, OPT_NOT_RESOLVED];
+  if (s.stage === 'need_symptom') return deviceById(s.deviceId)?.symptoms.map((x) => x.label) ?? [];
+  if (s.stage === 'need_device') return DEVICES.map((d) => d.label);
+  return [OPT_RESTART];
+}
 
 function focusIds(state: State, input: string, history: HistoryEntry[]): string[] {
   const ids = [state.deviceId, findDevice(input)?.id, ...history.filter((h) => h.role === 'user').slice(-4).map((h) => findDevice(h.content)?.id)].filter((x): x is string => !!x);
@@ -149,9 +203,17 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
   const text = input.trim();
   if (!text) return { turn: { state, replies: [] }, source: 'rules' };
   // 위험 표현·처음부터는 LLM 없이 규칙으로 처리한다.
-  if (isDanger(text) || text === OPT_RESTART) return rules(state, text);
+  if (isDanger(text) || isRestart(text)) return rules(state, text);
 
-  const base: State = { ...state, brandId: findBrand(text)?.id ?? state.brandId };
+  // 문장에서 제품을 알아볼 수 있으면 모델이 id를 생략해도 상태에 먼저 반영한다(제품이 바뀌면 이전 증상·브랜드는 버린다).
+  const mentioned = findDevice(text);
+  const brandNow = findBrand(text)?.id;
+  const base: State =
+    mentioned && mentioned.id !== state.deviceId
+      ? { stage: 'need_symptom', deviceId: mentioned.id, brandId: brandNow ?? (state.deviceId ? undefined : state.brandId), step: 0, misses: 0 }
+      : { ...state, brandId: brandNow ?? state.brandId };
+  // 규칙 봇으로 되돌릴 때는 미리 반영한 제품 정보 없이 원래 상태에서 처리한다(규칙 봇이 스스로 제품을 인식한다).
+  const ruleState: State = { ...state, brandId: brandNow ?? state.brandId };
   let focus = focusIds(base, text, deps.history);
   let reply: LlmReply | null = null;
 
@@ -160,13 +222,13 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
     try {
       value = (await deps.client.completeJsonResult(buildMessages(base, focus, deps.history, text), { signal: deps.signal })).value;
     } catch (e) {
-      return rules(base, text, errorReason(e));
+      return rules(ruleState, text, errorReason(e));
     }
     const parsed = parseLlmReply(value);
-    if (!parsed.ok) return rules(base, text, `AI 답변 형식이 올바르지 않아 기본 모드로 답했어요. (${parsed.reason})`);
+    if (!parsed.ok) return rules(ruleState, text, `AI 답변 형식이 올바르지 않아 기본 모드로 답했어요. (${parsed.reason})`);
     reply = parsed.reply;
     const dev = deviceById(reply.deviceId);
-    if (reply.deviceId && !dev) return rules(base, text, 'AI가 알 수 없는 제품을 골라 기본 모드로 답했어요.');
+    if (reply.deviceId && !dev) return rules(ruleState, text, 'AI가 알 수 없는 제품을 골라 기본 모드로 답했어요.');
     // 아직 자료를 주지 않은 제품을 골랐다면, 그 제품의 자료를 넣어 한 번 더 묻는다.
     if (dev && !focus.includes(dev.id) && (reply.intent === 'solve' || reply.intent === 'clarify')) {
       focus = [...focus, dev.id];
@@ -174,25 +236,37 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
     }
     break;
   }
-  if (!reply) return rules(base, text, 'AI 답변을 받지 못했습니다.');
-  const r: LlmReply = reply;
+  if (!reply) return rules(ruleState, text, 'AI 답변을 받지 못했습니다.');
+  const r: LlmReply = { ...reply, message: stripInternalIds(reply.message), options: reply.options.map(stripInternalIds).filter((o) => o.length > 0) };
 
-  if (UNSAFE_ADVICE_RE.test(r.message)) return rules(base, text, '안전 검사에서 걸러져 기본 모드로 답했어요.');
-  const dev = deviceById(r.deviceId);
+  if (leaksPrompt(r.message)) return rules(ruleState, text, 'AI가 내부 지침을 그대로 내보내려 해서 기본 모드로 답했어요.');
+  if (NON_KOREAN_RE.test(r.message) || r.options.some((o) => NON_KOREAN_RE.test(o))) return rules(ruleState, text, 'AI가 한국어가 아닌 답변을 해서 기본 모드로 답했어요.');
+  if (UNSAFE_ADVICE_RE.test(r.message)) return rules(ruleState, text, '안전 검사에서 걸러져 기본 모드로 답했어요.');
+  // 모델이 이미 정해진 제품을 다시 쓰지 않아도 대화 문맥을 잃지 않는다(ask_device는 일부러 제품을 비우는 경우라 제외).
+  // 제품을 이미 알고 있는데 ask_device라고 분류하는 모델이 있다. 내용은 증상 질문이므로 clarify로 본다.
+  const intent: Intent = r.intent === 'ask_device' && deviceById(base.deviceId) ? 'clarify' : r.intent;
+  const dev = deviceById(r.deviceId) ?? (intent === 'ask_device' ? undefined : deviceById(base.deviceId));
   const keep = { brandId: base.brandId, misses: 0 };
   const done = (state: State, options: string[]): LlmOutcome => ({ turn: { state, replies: [{ text: r.message, options: options.length ? options : undefined }] }, source: 'llm' });
 
-  switch (r.intent) {
+  // "아직 안 돼요"에는 다음 단계(solve)나 서비스센터 안내(escalate)가 와야 한다. 되묻기·딴소리로 빠지면 대화가 멈춘다.
+  if (state.stage === 'solving' && isNotResolved(text) && intent !== 'solve' && intent !== 'escalate') return rules(ruleState, text, 'AI가 다음 단계를 안내하지 않아 기본 모드로 답했어요.');
+  if (intent === 'clarify' && base.misses >= 2) return rules(ruleState, text, 'AI가 같은 질문을 계속 되묻고 있어 기본 모드로 답했어요.');
+
+  switch (intent) {
     case 'ask_device':
       return done({ ...keep, stage: 'need_device', step: 0 }, r.options.length ? r.options : DEVICES.map((d) => d.label));
     case 'clarify':
       if (!dev) return done({ ...keep, stage: 'need_device', step: 0 }, r.options);
       return done({ ...keep, stage: 'need_symptom', deviceId: dev.id, step: 0, misses: base.misses + 1 }, r.options);
     case 'solve': {
-      const sym = dev?.symptoms.find((s) => s.id === r.symptomId);
+      const symId = r.symptomId ?? (dev?.id === base.deviceId ? base.symptomId : undefined);
+      const sym = dev?.symptoms.find((s) => s.id === symId);
       const step = r.stepIndex;
-      if (!dev || !sym || step === null || step < 0 || step >= sym.steps.length) return rules(base, text, 'AI가 고른 증상·단계가 자료와 맞지 않아 기본 모드로 답했어요.');
-      if (groundedness(r.message, sym.steps[step] ?? '') < GROUNDED_MIN) return rules(base, text, 'AI 안내가 자료와 충분히 일치하지 않아 기본 모드로 답했어요.');
+      if (!dev || !sym || step === null || step < 0 || step >= sym.steps.length) return rules(ruleState, text, 'AI가 고른 증상·단계가 자료와 맞지 않아 기본 모드로 답했어요.');
+      // "아직 안 돼요"인데 같은 단계(또는 앞 단계)를 반복하면 대화가 제자리에 멈춘다.
+      if (state.stage === 'solving' && sym.id === state.symptomId && isNotResolved(text) && step <= state.step) return rules(ruleState, text, 'AI가 다음 단계로 넘어가지 않아 기본 모드로 답했어요.');
+      if (groundedness(r.message, sym.steps[step] ?? '') < GROUNDED_MIN) return rules(ruleState, text, 'AI 안내가 자료와 충분히 일치하지 않아 기본 모드로 답했어요.');
       const extra = r.options.filter((o) => o !== OPT_RESOLVED && o !== OPT_NOT_RESOLVED);
       return done({ ...keep, stage: 'solving', deviceId: dev.id, symptomId: sym.id, step }, [OPT_RESOLVED, OPT_NOT_RESOLVED, ...extra].slice(0, 4));
     }
@@ -201,6 +275,7 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
     case 'escalate':
       return done({ ...keep, stage: 'after', deviceId: dev?.id ?? base.deviceId, step: 0 }, dev || base.deviceId ? [OPT_OTHER_SYMPTOM, OPT_RESTART] : [OPT_RESTART]);
     case 'other':
-      return done({ ...base, misses: base.misses }, r.options);
+      // 범위 밖 요청에는 모델이 만든 선택지를 쓰지 않고, 지금 단계의 선택지를 다시 보여 준다.
+      return done({ ...base, misses: base.misses }, stateOptions(base));
   }
 }
