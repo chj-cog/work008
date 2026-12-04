@@ -9,6 +9,7 @@
  *   --variable similarity_threshold  --values 0.55,0.6
  * 옵션:
  *   --dry-run        LLM·모델 없이 설정 검증과 실행 계획만 출력(기본 안전 모드 확인용)
+ *   --set base|extra|all  질문 세트(기본 base=a8-live-v1 11개, extra=a8-extra-v1 16개, all=둘 다 27개)
  *   --only R1,R3     일부 시나리오만
  *   --repeat N       반복(1~20, 기본 1)
  *   --no-judge       프로그램 검증만(Judge 호출 없음)
@@ -29,7 +30,7 @@ import { listPromptVersions } from '../src/prompts';
 import { RetrievalService } from '../src/retrieval';
 import { createMemoryDb } from '../src/storage';
 import { RAG_CHUNKS, RAG_PRODUCTS } from '../tests/fixtures/rag-dataset';
-import { A8_QUESTION_SET_ID, a8Cases, experimentConfigRows, experimentToMarkdown } from './lib/evalExperimentLib';
+import { a8Cases, experimentConfigRows, experimentToMarkdown, questionSetId, type QuestionSet } from './lib/evalExperimentLib';
 import { loadNodeEmbedder } from './lib/nodeModel';
 import { loadDatasetDir, makeFixtureDataset } from './lib/retrievalData';
 import { findSecrets } from './lib/ragReport';
@@ -40,6 +41,7 @@ const { values } = parseArgs({
     values: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
     only: { type: 'string' },
+    set: { type: 'string' },
     repeat: { type: 'string' },
     'no-judge': { type: 'boolean', default: false },
     practice: { type: 'boolean', default: false },
@@ -95,14 +97,16 @@ function withValue(v: string): ExperimentConfig {
 // 기준 조의 값이 설정 파일의 현재 기본값과 달라도 되지만, 바꾸는 변수는 --values로만 정해진다(나머지는 모두 기준과 동일).
 const arms: ExperimentArm[] = vals.map((v) => ({ label: `${variable}=${v}`, config: withValue(v) }));
 const [baseline, ...rest] = arms as [ExperimentArm, ...ExperimentArm[]];
-const cases = a8Cases(values.only ? values.only.split(',').map((x) => x.trim()) : undefined);
+const qset = (values.set ?? 'base') as QuestionSet;
+if (!['base', 'extra', 'all'].includes(qset)) fail('--set은 base | extra | all 중 하나여야 합니다.');
+const cases = a8Cases(values.only ? values.only.split(',').map((x) => x.trim()) : undefined, qset);
 const spec = {
   id: `a8-eval-${variable}`,
   title: `${variable} 비교`,
   variable,
   baseline,
   arms: rest,
-  questionSetId: A8_QUESTION_SET_ID,
+  questionSetId: questionSetId(qset),
   origin: 'fixture' as const,
   repeat,
 };

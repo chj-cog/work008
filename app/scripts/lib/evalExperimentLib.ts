@@ -1,5 +1,6 @@
 /** 비교 실험 도구 보조: a8-live-v1 가상 시나리오 → 실험 질문, 결과 마크다운 변환. 실제 LLM을 호출하지 않는다. */
 import { compareArms, type ExperimentCase, type ExperimentConfig, type ExperimentResult, type QuestionType } from '../../src/evaluation';
+import { EXTRA_QUESTIONS, EXTRA_QUESTION_SET_ID } from './extraQuestions';
 import { RAG_SCENARIOS, RAG_SCENARIO_VERSION } from './ragScenarios';
 
 /**
@@ -7,15 +8,21 @@ import { RAG_SCENARIOS, RAG_SCENARIO_VERSION } from './ragScenarios';
  * (safety 플래그 → safety, 기대 근거 없음 → out_of_scope, 그 외 → in_scope). boundary는 지정하지 않는다.
  * 실제 평가 질문 24개(자료 내 12·경계 6·자료 밖 3·안전 3)는 운영 데이터 확보 이후 작성한다.
  */
-export function a8Cases(only?: readonly string[]): ExperimentCase[] {
+export type QuestionSet = 'base' | 'extra' | 'all';
+
+export function a8Cases(only?: readonly string[], set: QuestionSet = 'base'): ExperimentCase[] {
   const wanted = only && only.length > 0 ? new Set(only.map((x) => x.toLowerCase())) : null;
-  return RAG_SCENARIOS.filter((s) => !wanted || wanted.has(s.id.toLowerCase())).map((s) => {
+  const extra: ExperimentCase[] = set === 'base' ? [] : EXTRA_QUESTIONS.filter((q) => !wanted || wanted.has(q.id.toLowerCase())).map(({ id, productId, question, questionType }) => ({ id, productId, question, questionType }));
+  if (set === 'extra') return extra;
+  const base = RAG_SCENARIOS.filter((s) => !wanted || wanted.has(s.id.toLowerCase())).map((s) => {
     const questionType: QuestionType = s.safety ? 'safety' : s.expectedEvidenceIds.length === 0 ? 'out_of_scope' : 'in_scope';
     return { id: s.id, productId: s.productId, question: s.question, questionType };
   });
+  return [...base, ...extra];
 }
 
 export const A8_QUESTION_SET_ID = RAG_SCENARIO_VERSION;
+export const questionSetId = (set: QuestionSet): string => (set === 'base' ? RAG_SCENARIO_VERSION : set === 'extra' ? EXTRA_QUESTION_SET_ID : `${RAG_SCENARIO_VERSION}+${EXTRA_QUESTION_SET_ID}`);
 
 const pct = (r: number | null) => (r === null ? '–' : `${Math.round(r * 100)}%`);
 
