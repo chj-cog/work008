@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, type JsonResult, type LlmMessage } from '../src/api';
 import { OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, OPT_RESOLVED, OPT_RESTART, respond, start, type State } from '../mvp/engine';
-import { buildMessages, buildSystemPrompt, groundedness, MAX_HISTORY, parseLlmReply, respondWithLlm, type HistoryEntry, type LlmClient } from '../mvp/llm';
+import { buildMessages, buildSystemPrompt, groundedness, inferStep, MAX_HISTORY, parseLlmReply, respondWithLlm, type HistoryEntry, type LlmClient } from '../mvp/llm';
 import { createMockLlm } from '../mvp/mockLlm';
 import { DEVICES } from '../mvp/scenarios';
 
@@ -111,13 +111,13 @@ describe('respondWithLlm — AI 답변이 채택되는 경우', () => {
     const o = await run(client, '삼성 모니터가 가끔 까맣게 나와요');
     expect(o.source).toBe('llm');
     expect(o.turn.state).toMatchObject({ stage: 'solving', deviceId: 'monitor', symptomId: 'no-picture', step: 0, brandId: 'samsung' });
-    expect(o.turn.replies[0]?.options).toEqual([OPT_RESOLVED, OPT_NOT_RESOLVED]);
+    expect(o.turn.replies[0]?.options).toEqual([OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM]); // 잘못 짚었을 때 고칠 수 있게 항상 포함
   });
 
   it('solve의 선택지에 해결 여부가 없어도 코드가 항상 붙인다', async () => {
     const { client } = scripted(solveReply({ options: ['다른 증상'] }));
     const o = await run(client, '모니터 화면이 안 나와요');
-    expect(o.turn.replies[0]?.options).toEqual([OPT_RESOLVED, OPT_NOT_RESOLVED, '다른 증상']);
+    expect(o.turn.replies[0]?.options).toEqual([OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, '다른 증상']);
   });
 
   it('clarify: 되묻기 횟수가 늘고 AI가 준 선택지를 그대로 쓴다', async () => {
@@ -155,14 +155,14 @@ describe('respondWithLlm — AI 답변이 채택되는 경우', () => {
   it('AI가 자료를 받지 못한 제품을 고르면 그 제품 자료를 넣어 한 번 더 묻는다', async () => {
     const { client, calls } = scripted(
       { intent: 'clarify', deviceId: 'washer', symptomId: null, message: '세탁기 증상이 어떤가요?', options: [] },
-      solveReply({ deviceId: 'washer', symptomId: 'no-drain', message: `${DEVICES.find((d) => d.id === 'washer')!.symptoms[0]!.steps[0]} 해보세요.` }),
+      solveReply({ deviceId: 'washer', symptomId: 'drain', message: `${DEVICES.find((d) => d.id === 'washer')!.symptoms[0]!.steps[0]} 해보세요.` }),
     );
-    const o = await run(client, '빨래하는 그 기계가 물을 안 버려요');
+    const o = await run(client, '물 돌리는 그 기계가 물을 안 버려요');
     expect(calls).toHaveLength(2);
     expect(calls[0]?.[0]?.content).not.toContain('## washer');
     expect(calls[1]?.[0]?.content).toContain('## washer(세탁기)');
     expect(o).toMatchObject({ source: 'llm' });
-    expect(o.turn.state).toMatchObject({ stage: 'solving', deviceId: 'washer', symptomId: 'no-drain' });
+    expect(o.turn.state).toMatchObject({ stage: 'solving', deviceId: 'washer', symptomId: 'drain' });
   });
 });
 
@@ -200,8 +200,8 @@ describe('respondWithLlm — 규칙 봇으로 되돌리는 경우', () => {
     expect(o.reason).toContain('일치');
   });
 
-  it('범위를 벗어난 단계·모르는 증상·모르는 제품 ID는 채택하지 않는다', async () => {
-    for (const bad of [solveReply({ stepIndex: 9 }), solveReply({ stepIndex: -1 }), solveReply({ stepIndex: null }), solveReply({ symptomId: 'nope' }), solveReply({ deviceId: 'toaster' })]) {
+  it('범위를 벗어난 단계·모르는 제품 ID는 채택하지 않는다(증상 id만 틀린 경우는 문장으로 추정, 아래 별도 테스트)', async () => {
+    for (const bad of [solveReply({ stepIndex: 9 }), solveReply({ stepIndex: -1 }), solveReply({ stepIndex: null }), solveReply({ deviceId: 'toaster' })]) {
       expect((await run(scripted(bad).client, '모니터 화면이 안 나와요')).source).toBe('rules');
     }
   });
@@ -320,15 +320,15 @@ describe('언어·내부 id·제품 인식 보정', () => {
   });
 
   it('사용자 문장에 붙은 내부 id 괄호를 지운다', async () => {
-    const msg = `깜빡임(flicker)과 비슷해 보여요. ${DEVICES[0]!.symptoms[1]!.steps[0]}`;
-    const o = await run(scripted({ intent: 'solve', deviceId: 'monitor', symptomId: 'flicker', stepIndex: 0, message: msg, options: ['해결됐어요 (no-picture)'] }).client, '모니터가 깜빡여요');
-    expect(o.turn.replies[0]?.text).not.toContain('flicker');
+    const msg = `깜빡임(glitch)과 비슷해 보여요. ${DEVICES[0]!.symptoms[1]!.steps[0]}`;
+    const o = await run(scripted({ intent: 'solve', deviceId: 'monitor', symptomId: 'glitch', stepIndex: 0, message: msg, options: ['해결됐어요 (no-picture)'] }).client, '모니터가 깜빡여요');
+    expect(o.turn.replies[0]?.text).not.toContain('glitch');
     expect(o.turn.replies[0]?.text).toContain('깜빡임과 비슷해');
     expect(o.turn.replies[0]?.options?.join()).not.toContain('no-picture');
   });
 
   it('문장에서 제품을 알아보면 모델이 deviceId를 생략해도 상태에 제품이 들어간다', async () => {
-    const { client, calls } = scripted({ intent: 'clarify', message: '어떤 증상인가요?', options: ['화면이 안 나와요'] });
+    const { client, calls } = scripted({ intent: 'clarify', message: '어떤 증상인가요?', options: ['화면이 안 나오거나 전원이 안 켜져요'] });
     const o = await run(client, '삼성 모니터가 고장 났어');
     expect(o.turn.state).toMatchObject({ stage: 'need_symptom', deviceId: 'monitor', brandId: 'samsung' });
     expect(calls[0]?.[0]?.content).toContain('## monitor(모니터)'); // 첫 호출부터 그 제품의 자료를 준다
@@ -371,7 +371,7 @@ describe('프롬프트 유출·범위 밖 요청·되묻기 반복 방어 (실�
   });
 
   it('제품을 이미 아는데 ask_device로 분류하면 증상 질문(clarify)으로 보고 제품 문맥을 유지한다', async () => {
-    const o = await run(scripted({ intent: 'ask_device', message: '구체적으로 어떤 증상이 있으신가요?', options: ['화면이 안 나와요'] }).client, '삼성 모니터가 고장 났어');
+    const o = await run(scripted({ intent: 'ask_device', message: '구체적으로 어떤 증상이 있으신가요?', options: ['화면이 안 나오거나 전원이 안 켜져요'] }).client, '삼성 모니터가 고장 났어');
     expect(o.source).toBe('llm');
     expect(o.turn.state).toMatchObject({ stage: 'need_symptom', deviceId: 'monitor', misses: 1 });
   });
@@ -423,5 +423,68 @@ describe('역할 문장 유출·미해결 시 진행 보장', () => {
     const o = await run(scripted({ intent: 'escalate', deviceId: 'monitor', message: '서비스센터 점검을 받아 보세요.' }).client, '아직 안 돼요', state);
     expect(o.source).toBe('llm');
     expect(o.turn.state.stage).toBe('after');
+  });
+});
+
+describe('증상 오판 정정과 키워드 보강', () => {
+  it('"다른 증상이에요" 버튼은 AI를 호출하지 않고 같은 제품의 증상 목록으로 간다', async () => {
+    const { client, calls } = scripted(solveReply());
+    const o = await run(client, OPT_OTHER_SYMPTOM, { stage: 'solving', deviceId: 'monitor', symptomId: 'no-picture', step: 0, misses: 0 });
+    expect(calls).toHaveLength(0);
+    expect(o.turn.state).toMatchObject({ stage: 'need_symptom', deviceId: 'monitor' });
+  });
+
+  it('프롬프트는 가까운 증상이 있으면 되묻지 말고 바로 step 0을 안내하라고 지시한다', () => {
+    const p = buildSystemPrompt({ ...fresh(), deviceId: 'monitor' }, ['monitor']);
+    expect(p).toContain('되묻지 말고 바로');
+    expect(p).toContain('선택지를 2~4개');
+  });
+
+  it.each([
+    ['티비 화면은 나오는데 소리만 안 들려요', 'tv', 'no-sound'],
+    ['세탁기 돌리면 빨래가 젖은 채로 나와요', 'washer', 'drain'],
+    ['세탁기에서 쇠 긁는 소리가 나요', 'washer', 'noise'],
+    ['냉장고 안쪽 벽에 얼음이 두껍게 꼈어요', 'fridge', 'frost'],
+    ['모니터가 가끔 지직거리다가 꺼졌다가 돌아와요', 'monitor', 'glitch'],
+    ['삼성 모니터 화면 한쪽이 보라색으로 물들었어요', 'monitor', 'glitch'],
+    ['노트북이 자꾸 혼자 꺼져요', 'laptop', 'power'],
+  ])('규칙 봇도 자주 쓰는 표현을 알아본다: %s', (input, device, symptom) => {
+    const t = respond(start().state, input);
+    expect(t.state).toMatchObject({ deviceId: device, symptomId: symptom, stage: 'solving' });
+  });
+});
+
+describe('symptomId가 비었을 때 안내 문장으로 증상·단계 추정', () => {
+  const washer = DEVICES.find((d) => d.id === 'washer')!;
+  const noise = washer.symptoms.find((s) => s.id === 'noise')!;
+
+  it('문장이 자료의 특정 단계와 뚜렷하게 일치하면 그 증상·단계로 채택한다', async () => {
+    const msg = `진동이나 소음이 심해지는 원인을 확인해 보겠습니다. ${noise.steps[0]}`;
+    const o = await run(scripted({ intent: 'solve', deviceId: 'washer', symptomId: null, stepIndex: 0, message: msg, options: [] }).client, '세탁기에서 쇠 긁는 소리가 나요');
+    expect(o.source).toBe('llm');
+    expect(o.turn.state).toMatchObject({ stage: 'solving', deviceId: 'washer', symptomId: 'noise', step: 0 });
+  });
+
+  it('모델이 말한 stepIndex가 틀려도 실제로 안내한 문장의 단계를 쓴다', async () => {
+    const msg = `다음으로 ${noise.steps[1]}`;
+    const o = await run(scripted({ intent: 'solve', deviceId: 'washer', symptomId: null, stepIndex: 0, message: msg, options: [] }).client, '세탁기에서 쇠 긁는 소리가 나요');
+    expect(o.turn.state).toMatchObject({ symptomId: 'noise', step: 1 });
+  });
+
+  it('증상 id가 모르는 값이어도 같은 방식으로 추정한다', async () => {
+    const o = await run(scripted({ intent: 'solve', deviceId: 'washer', symptomId: 'zzz', stepIndex: 0, message: noise.steps[0], options: [] }).client, '세탁기에서 쇠 긁는 소리가 나요');
+    expect(o.turn.state).toMatchObject({ symptomId: 'noise', step: 0 });
+  });
+
+  it('자료와 관계없거나 되묻기 문장이면 추정하지 않고 규칙 봇으로 되돌린다', async () => {
+    for (const msg of ['어떤 증상이 있는지 알려주세요. 소리가 나나요, 아니면 물이 새나요?', '세탁기 상태를 점검해 보겠습니다.']) {
+      const o = await run(scripted({ intent: 'solve', deviceId: 'washer', symptomId: null, stepIndex: 0, message: msg, options: [] }).client, '세탁기가 이상해요');
+      expect(o.source, msg).toBe('rules');
+    }
+  });
+
+  it('inferStep: 일치가 약하거나 두 단계가 비슷하게 일치하면 null', () => {
+    expect(inferStep(washer, '안녕하세요 오늘 날씨가 좋네요')).toBeNull();
+    expect(inferStep(washer, noise.steps[0] ?? '')).toMatchObject({ symptom: { id: 'noise' }, step: 0 });
   });
 });

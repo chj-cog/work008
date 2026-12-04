@@ -3,7 +3,7 @@
  * 흐름: 제품 파악 → 증상 질문 → 해결 단계를 하나씩 안내 → 해결 여부 확인 → (미해결 시) 다음 단계 / 서비스센터 안내.
  * LLM·네트워크를 쓰지 않는다. 규칙 기반 키워드 매칭이라 어떤 문장이든 제품·증상을 못 찾으면 선택지를 다시 보여 준다.
  */
-import { BRANDS, DANGER_KEYWORDS, DANGER_MESSAGE, DEVICES, SERVICE_CENTER_MESSAGE, type Brand, type Device, type Symptom } from './scenarios';
+import { BRANDS, DANGER_KEYWORDS, DANGER_MESSAGE, DEVICES, SERVICE_CENTER_MESSAGE, SYNONYMS, type Brand, type Device, type Symptom } from './scenarios';
 
 export type Stage = 'need_device' | 'need_symptom' | 'solving' | 'after';
 
@@ -35,7 +35,15 @@ export const OPT_RESTART = '다른 제품 문의';
 export const OPT_OTHER_SYMPTOM = '다른 증상이에요';
 export const OPT_OTHER = '기타 (목록에 없어요)';
 
-const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+/**
+ * 비교용 정규화: 소문자, 공백·기호·자음 이모티콘(ㅠㅜㅋㅎ) 제거, 동의어·표기 통일(SYNONYMS).
+ * 입력·키워드·별칭 모두 같은 규칙을 거친다.
+ */
+export function norm(s: string): string {
+  let t = s.toLowerCase().replace(/[\sㅋㅎㅠㅜㅡ~!?.,…·"'`()[\]{}]+/g, '');
+  for (const [re, to] of SYNONYMS) t = t.replace(re, to);
+  return t;
+}
 
 const NOT_RESOLVED_RE = /아직|안돼|안되|안됐|안됨|여전|그대로(?:예요|에요|네|입니다|인데|야|라서)|똑같|마찬가지|못고|실패|소용없|효과없|안나아/;
 const RESOLVED_RE = /해결|고쳐|고마워|감사|잘돼|잘되|잘나와|정상|됐어요|되었어|나았/;
@@ -65,7 +73,8 @@ function findSymptom(device: Device, text: string): Symptom | undefined {
   if (exact) return exact;
   let best: { s: Symptom; score: number } | undefined;
   for (const s of device.symptoms) {
-    const score = s.keywords.filter((k) => t.includes(norm(k))).length;
+    // 일치한 키워드 길이의 합 — 길고 구체적인 표현('소리가안')이 짧은 표현('안나와')보다 우선한다.
+    const score = s.keywords.reduce((n, k) => (t.includes(norm(k)) ? n + norm(k).length : n), 0);
     if (score > 0 && (!best || score > best.score)) best = { s, score };
   }
   return best?.s;
@@ -189,7 +198,7 @@ export function respond(state: State, input: string): Turn {
     if (text === OPT_RESOLVED || RESOLVED_RE.test(t)) {
       return { state: { ...base, stage: 'after' }, replies: [{ text: '다행입니다! 문제가 해결되어 기쁩니다. 다른 제품도 문의하실 수 있어요.', options: [OPT_RESTART] }] };
     }
-    return { state: base, replies: [{ text: `${state.step + 1}단계를 해보셨나요? 증상이 해결됐는지 알려 주세요. 다른 증상이 있다면 그대로 말씀해 주셔도 됩니다.`, options: [OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM] }] };
+    return { state: base, replies: [{ text: `말씀하신 내용을 정확히 알아듣지 못했어요. 지금 안내한 ${state.step + 1}단계를 해보셨다면 결과를 알려 주시고, 증상이 다르다면 '다른 증상이에요'를 눌러 증상을 다시 골라 주세요.`, options: [OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM] }] };
   }
 
   // 7) 증상 질문 중이거나 종료 후 새 질문
