@@ -261,7 +261,7 @@ describe('작은 로컬 모델 대응 (Ollama 실제 응답에서 확인된 패�
 
   it('되묻는 답에서 deviceId를 생략해도 이미 정해진 제품 문맥을 잃지 않는다', async () => {
     const state: State = { stage: 'need_symptom', deviceId: 'monitor', brandId: 'samsung', step: 0, misses: 0 };
-    const o = await run(scripted({ intent: 'clarify', message: '얼마나 자주 그런가요?', options: ['자주', '가끔'] }).client, '화면이 가끔 까맣게 돼요', state);
+    const o = await run(scripted({ intent: 'clarify', message: '얼마나 자주 그런가요?', options: ['자주', '가끔'] }).client, '가끔 이상한 일이 생겨요', state);
     expect(o.source).toBe('llm');
     expect(o.turn.state).toMatchObject({ stage: 'need_symptom', deviceId: 'monitor', brandId: 'samsung' });
   });
@@ -366,7 +366,7 @@ describe('프롬프트 유출·범위 밖 요청·되묻기 반복 방어 (실�
     expect(o.turn.replies[0]?.options).toEqual([OPT_RESOLVED, OPT_NOT_RESOLVED]);
     expect(o.turn.state).toMatchObject({ stage: 'solving', step: 1 });
     const s2: State = { stage: 'need_symptom', deviceId: 'monitor', step: 0, misses: 0 };
-    const o2 = await run(scripted({ intent: 'other', message: '범위를 벗어나요.', options: ['냉면'] }).client, '노래 추천해줘', s2);
+    const o2 = await run(scripted({ intent: 'other', message: '범위를 벗어나요.', options: ['냉면'] }).client, '노래 틀어줘', s2);
     expect(o2.turn.replies[0]?.options).toEqual(monitor.symptoms.map((s) => s.label));
   });
 
@@ -495,5 +495,35 @@ describe('다른 증상 언급 무시 방어', () => {
     const o = await run(scripted(solveReply()).client, '화면이 깨졌다니까?', state);
     expect(o.source).toBe('rules');
     expect(o.turn.state).toMatchObject({ symptomId: 'broken', step: 0 });
+  });
+});
+
+describe('분명한 증상을 되묻는 AI 방어', () => {
+  it('"폰이 떨어졌어"를 AI가 되물으면 규칙의 파손 안내를 쓴다', async () => {
+    const { client } = scripted({ intent: 'clarify', message: '화면이 깨졌는지, 충전이 안 되는지 알려 주세요.', options: ['화면이 깨졌어요'] });
+    const o = await run(client, '폰이 떨어졌어');
+    expect(o.source).toBe('rules');
+    expect(o.turn.state).toMatchObject({ deviceId: 'phone', symptomId: 'broken', stage: 'solving' });
+  });
+  it('도움 범위 질문은 AI를 거치지 않는다', async () => {
+    const { client, calls } = scripted(solveReply());
+    const o = await run(client, '어떤 문제를 해결할 수 있는데?', { stage: 'need_symptom', deviceId: 'phone', step: 0, misses: 0 });
+    expect(calls).toHaveLength(0);
+    expect(o.turn.replies[0]?.options).toContain('화면이 깨졌어요(금이 가거나 파손)');
+  });
+});
+
+describe('반복 응답 방지(AI)', () => {
+  it('AI가 직전 봇 답과 같은 문장을 내면 규칙 봇으로 넘긴다', async () => {
+    const state: State = { stage: 'solving', deviceId: 'monitor', symptomId: 'no-picture', step: 0, misses: 0 };
+    const msg = `불편하시겠어요. ${noPicture.steps[0]} 해보시고 알려 주세요.`;
+    const o = await run(scripted(solveReply({ message: msg })).client, '음 그런가', state, [{ role: 'assistant', content: msg }]);
+    expect(o.source).toBe('rules');
+  });
+  it('불만과 목록 밖 주제는 AI를 거치지 않는다', async () => {
+    const { client, calls } = scripted(solveReply());
+    await run(client, '뭔소리야');
+    await run(client, '블루투스가 안돼');
+    expect(calls).toHaveLength(0);
   });
 });

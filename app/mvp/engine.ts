@@ -108,6 +108,11 @@ function askSymptom(state: State, device: Device, prefix = ''): Turn {
   };
 }
 
+/** 반복해서 못 알아듣거나 범위 밖일 때 서비스센터 안내로 마무리한다. */
+function handoff(state: State, prefix: string): Turn {
+  return { state: { ...state, stage: 'after', misses: 0 }, replies: [{ text: `${prefix}${SERVICE_CENTER_MESSAGE}`, options: [OPT_OTHER_SYMPTOM, OPT_RESTART] }] };
+}
+
 function presentStep(state: State, device: Device, symptom: Symptom, step: number, intro: boolean): Turn {
   const total = symptom.steps.length;
   const body = `${step + 1}/${total}단계: ${symptom.steps[step]}`;
@@ -128,6 +133,25 @@ function escalate(state: State): Turn {
 /** '처음부터'·'다른 제품 문의' 같은 새로 시작 요청인지. */
 export function isRestart(input: string): boolean {
   return input.trim() === OPT_RESTART || RESTART_RE.test(norm(input));
+}
+
+/** "어떤 문제를 해결할 수 있어?"처럼 도움 범위를 묻는 질문인지. 모델이 지어내지 않도록 규칙이 목록을 보여 준다. */
+export function isHelpQuestion(input: string): boolean {
+  const t = norm(input);
+  return /(어떤|무슨|뭐|뭘|무엇).{0,8}(해결할|도와|가능|할수있|문의할|증상|문제를)|도움말|도와줘|뭐할수/.test(t);
+}
+
+const COMPLAINT_RE = /뭔소리|무슨소리|뭐라는|뭔말|무슨말|야임마|이새끼|바보|멍청|장난|짜증|답답|왜자꾸|같은말|똑같은말|똑같은답|말이안통|못알아|알아듣/;
+const OUT_OF_SCOPE_RE = /블루투스|에어팟|이어폰|프린터|공유기|게임|카메라|비밀번호|해킹|바이러스|환불|배송|가격|구매|추천/;
+
+/** 불만·욕설·되묻기("뭔소리야", "같은 말만 해") 인지. 증상 분류·미해결 판정보다 먼저 본다. */
+export function isComplaint(input: string): boolean {
+  return COMPLAINT_RE.test(norm(input));
+}
+
+/** 이 서비스가 다루지 않는 주제(블루투스·환불 등)인지. 제품·증상을 못 찾았을 때만 쓴다. */
+export function isOutOfScope(input: string): boolean {
+  return OUT_OF_SCOPE_RE.test(norm(input));
 }
 
 /** 사용자가 해결되지 않았다고 말하는 입력인지(버튼 또는 자유 문장). */
@@ -155,6 +179,30 @@ export function respond(state: State, input: string): Turn {
   // 2) 처음부터
   if (text === OPT_RESTART || RESTART_RE.test(t)) return start();
 
+  // 2-1) 도움 범위 질문 → 현재 제품의 증상 목록(제품을 모르면 제품 목록)
+  if (isHelpQuestion(text)) {
+    const cur = DEVICES.find((d) => d.id === state.deviceId);
+    return cur ? askSymptom({ ...state, misses: 0 }, cur, '지금 도와드릴 수 있는 증상은 아래와 같아요. ') : askDevice(state, '제품별로 증상을 안내해 드려요. ');
+  }
+
+  // 2-2) 불만·욕설: 사과하고 지금 단계를 더 쉽게 다시 설명한다(같은 문구 반복 금지). 반복되면 서비스센터를 안내한다.
+  if (isComplaint(text)) {
+    const misses = state.misses + 1;
+    const cur0 = DEVICES.find((d) => d.id === state.deviceId);
+    if (misses >= 3) return handoff({ ...state, misses }, '계속 알아듣지 못해 죄송합니다. 제가 도울 수 있는 범위를 넘은 것 같아요. ');
+    const act = cur0?.symptoms.find((s) => s.id === state.symptomId);
+    if (state.stage === 'solving' && cur0 && act) {
+      const step = act.steps[state.step] ?? act.steps[0] ?? '';
+      return { state: { ...state, misses }, replies: [{ text: `죄송해요, 제 설명이 알아듣기 어려웠나 봐요. 지금은 이 한 가지만 해보시면 됩니다.
+
+${step}
+
+해보신 뒤 결과를 눌러 주세요. 증상이 다르면 '다른 증상이에요'를 눌러 주세요.`, options: [OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM] }] };
+    }
+    if (cur0) return askSymptom({ ...state, misses }, cur0, '죄송해요, 제가 잘 알아듣지 못했어요. 아래에서 가장 가까운 증상을 눌러 주시면 정확해요.\n');
+    return askDevice({ ...state, misses }, '죄송해요, 제가 잘 알아듣지 못했어요. 아래에서 제품을 눌러 주세요.\n');
+  }
+
   const newBrand = findBrand(text);
   const base: State = { ...state, brandId: newBrand?.id ?? state.brandId };
   const mentionedDevice = findDevice(text);
@@ -177,8 +225,11 @@ export function respond(state: State, input: string): Turn {
       const sym = findSymptom(mentionedDevice, text);
       return sym ? presentStep(base, mentionedDevice, sym, 0, true) : askSymptom(base, mentionedDevice);
     }
-    const hint = newBrand ? `${newBrand.label} 제품이시군요. ` : '제품 이름을 정확히 알아듣지 못했어요. ';
-    return askDevice(base, hint);
+    if (isOutOfScope(text)) return handoff(base, '그 문제는 이 서비스에서 다루지 않는 주제예요(제품별 고장 진단만 도와드려요). ');
+    const missesD = state.misses + 1;
+    if (missesD >= 3) return handoff({ ...base, misses: missesD }, '제품을 확인하지 못했어요. 목록에 없는 제품이거나 제가 도울 수 없는 문의일 수 있어요. ');
+    const hint = newBrand ? `${newBrand.label} 제품이시군요. ` : missesD === 1 ? '제품 이름을 정확히 알아듣지 못했어요. ' : '아직 제품을 알아듣지 못했어요. 아래 버튼으로 골라 주시면 가장 정확해요. ';
+    return askDevice({ ...base, misses: missesD }, hint);
   }
 
   // 아래부터는 제품이 정해진 상태
@@ -198,13 +249,21 @@ export function respond(state: State, input: string): Turn {
     if (text === OPT_RESOLVED || RESOLVED_RE.test(t)) {
       return { state: { ...base, stage: 'after' }, replies: [{ text: '다행입니다! 문제가 해결되어 기쁩니다. 다른 제품도 문의하실 수 있어요.', options: [OPT_RESTART] }] };
     }
-    return { state: base, replies: [{ text: `말씀하신 내용을 정확히 알아듣지 못했어요. 지금 안내한 ${state.step + 1}단계를 해보셨다면 결과를 알려 주시고, 증상이 다르다면 '다른 증상이에요'를 눌러 증상을 다시 골라 주세요.`, options: [OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM] }] };
+    if (isOutOfScope(text)) return handoff(base, '그 문제는 이 서비스에서 다루지 않는 주제예요. ');
+    const missesS = state.misses + 1;
+    if (missesS >= 3) return handoff({ ...base, misses: missesS }, '말씀을 계속 알아듣지 못했어요. ');
+    const msg =
+      missesS === 1
+        ? `말씀하신 내용을 정확히 알아듣지 못했어요. 지금 안내한 ${state.step + 1}단계를 해보셨다면 결과를 알려 주시고, 증상이 다르다면 '다른 증상이에요'를 눌러 증상을 다시 골라 주세요.`
+        : `아직도 잘 이해하지 못했어요. 문장 대신 아래 버튼으로 답해 주시면 정확하게 이어갈 수 있어요.`;
+    return { state: { ...base, misses: missesS }, replies: [{ text: msg, options: [OPT_RESOLVED, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM] }] };
   }
 
   // 7) 증상 질문 중이거나 종료 후 새 질문
   if (text === OPT_OTHER) return { state: { ...base, stage: 'after' }, replies: [{ text: `목록에 없는 증상이라면 서비스센터 점검이 안전합니다. ${SERVICE_CENTER_MESSAGE}`, options: [OPT_OTHER_SYMPTOM, OPT_RESTART] }] };
   if (sym) return presentStep(base, current, sym, 0, true);
+  if (isOutOfScope(text)) return handoff(base, `그 문제는 ${current.label} 고장 진단 범위 밖이에요. `);
   const misses = state.misses + 1;
-  const retry = askSymptom({ ...base, misses }, current, misses >= 2 ? '증상을 정확히 알아듣지 못했어요. ' : '조금 더 자세히 알려 주시겠어요? ');
-  return retry;
+  if (misses >= 3) return handoff({ ...base, misses }, '증상을 확인하지 못했어요. 목록에 없는 증상일 수 있어요. ');
+  return askSymptom({ ...base, misses }, current, misses === 2 ? '증상을 정확히 알아듣지 못했어요. 아래 버튼으로 골라 주시면 가장 정확해요. ' : '조금 더 자세히 알려 주시겠어요? ');
 }

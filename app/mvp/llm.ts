@@ -7,7 +7,7 @@
  */
 import type { ChatClient, LlmMessage } from '../src/api';
 import { BRANDS, DEVICES, UNSAFE_ADVICE_RE, type Device, type Symptom } from './scenarios';
-import { findBrand, findDevice, isDanger, isNotResolved, isRestart, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, OPT_RESOLVED, OPT_RESTART, respond, type State, type Turn } from './engine';
+import { findBrand, findDevice, isComplaint, isDanger, isHelpQuestion, isOutOfScope, isNotResolved, isRestart, OPT_NOT_RESOLVED, OPT_OTHER_SYMPTOM, OPT_RESOLVED, OPT_RESTART, respond, type State, type Turn } from './engine';
 
 export type LlmClient = Pick<ChatClient, 'completeJsonResult'>;
 
@@ -218,7 +218,9 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
   const text = input.trim();
   if (!text) return { turn: { state, replies: [] }, source: 'rules' };
   // 위험 표현·처음부터는 LLM 없이 규칙으로 처리한다.
-  if (isDanger(text) || isRestart(text) || text === OPT_OTHER_SYMPTOM) return rules(state, text);
+  if (isDanger(text) || isRestart(text) || isHelpQuestion(text) || isComplaint(text) || text === OPT_OTHER_SYMPTOM) return rules(state, text);
+  // 목록 밖 주제(블루투스 등)는 AI가 지어내지 않도록 규칙이 안내한다(제품·증상을 알아볼 수 있는 문장은 제외).
+  if (isOutOfScope(text) && !findDevice(text)) return rules(state, text);
 
   // 문장에서 제품을 알아볼 수 있으면 모델이 id를 생략해도 상태에 먼저 반영한다(제품이 바뀌면 이전 증상·브랜드는 버린다).
   const mentioned = findDevice(text);
@@ -266,6 +268,13 @@ export async function respondWithLlm(deps: LlmDeps, state: State, input: string)
 
   // "아직 안 돼요"에는 다음 단계(solve)나 서비스센터 안내(escalate)가 와야 한다. 되묻기·딴소리로 빠지면 대화가 멈춘다.
   if (state.stage === 'solving' && isNotResolved(text) && intent !== 'solve' && intent !== 'escalate') return rules(ruleState, text, 'AI가 다음 단계를 안내하지 않아 기본 모드로 답했어요.');
+  // 규칙이 키워드로 증상을 분명히 알아본 문장을 AI가 되묻기만 하면 규칙의 안내를 따른다(예: "폰이 떨어졌어").
+  if ((r.intent === 'clarify' || r.intent === 'ask_device') && state.stage !== 'solving' && respond(ruleState, text).state.stage === 'solving') {
+    return rules(ruleState, text, 'AI가 되물었지만 증상이 분명해 기본 모드로 답했어요.');
+  }
+  // 직전 봇 답과 같은 문장이면 규칙 봇의 변화된 응답(쉬운 재설명·서비스센터 안내)으로 넘긴다.
+  const lastBot = [...deps.history].reverse().find((h) => h.role === 'assistant')?.content ?? '';
+  if (lastBot && lastBot.replace(/\s+/g, '') === r.message.replace(/\s+/g, '')) return rules(ruleState, text, 'AI가 직전과 같은 답을 반복해 기본 모드로 답했어요.');
   if (intent === 'clarify' && base.misses >= 2) return rules(ruleState, text, 'AI가 같은 질문을 계속 되묻고 있어 기본 모드로 답했어요.');
 
   switch (intent) {

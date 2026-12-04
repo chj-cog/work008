@@ -209,3 +209,69 @@ describe('실제 대화에서 나온 파손 표현', () => {
     expect(respond(s, '떨어졌다니까?').state).toMatchObject({ symptomId: 'broken', step: 0 });
   });
 });
+
+describe('도움 범위 질문', () => {
+  it.each([['어떤 문제를 해결할 수 있는데?'], ['뭘 도와줄 수 있어요?'], ['무슨 증상을 문의할 수 있나요']])('%s → 목록을 보여 준다(파손 포함)', (text) => {
+    const s: State = { stage: 'need_symptom', deviceId: 'phone', step: 0, misses: 0 };
+    const t = respond(s, text);
+    expect(t.state.stage).toBe('need_symptom');
+    expect(t.replies[0]?.options).toContain('화면이 깨졌어요(금이 가거나 파손)');
+  });
+  it('제품을 모를 때는 제품 목록', () => {
+    expect(respond(start().state, '뭘 도와줄 수 있어?').replies[0]?.options).toContain('모니터');
+  });
+  it('일반 증상 문장은 도움 질문으로 오인하지 않는다', () => {
+    expect(sym('폰이 떨어졌어')).toEqual({ device: 'phone', symptom: 'broken' });
+    expect(sym('세탁기에서 어떤 소리가 나요 시끄러워요').symptom).toBe('noise');
+  });
+});
+
+describe('반복 응답 방지', () => {
+  const solving = (): State => ({ stage: 'solving', deviceId: 'phone', symptomId: 'charging', step: 0, misses: 0 });
+  const texts = (s: State, inputs: string[]) => {
+    const out: string[] = [];
+    let cur = s;
+    for (const i of inputs) {
+      const t = respond(cur, i);
+      cur = t.state;
+      out.push(t.replies[0]?.text ?? '');
+    }
+    return { out, cur };
+  };
+
+  it('안내 중 알아듣지 못한 입력이 이어지면 문구가 바뀌고 3번째엔 서비스센터로 마무리한다', () => {
+    const { out, cur } = texts(solving(), ['ㅁㄴㅇㄹ', 'ㅂㅈㄷㄱ', 'ㅌㅊㅍㅎ']);
+    expect(new Set(out).size).toBe(3);
+    expect(out[2]).toContain('서비스센터');
+    expect(cur.stage).toBe('after');
+  });
+
+  it('불만("뭔소리야")에는 사과와 함께 지금 단계를 다시 설명하고 단계는 넘기지 않는다', () => {
+    const t = respond(solving(), '뭔소리야');
+    expect(t.replies[0]?.text).toContain('죄송');
+    expect(t.replies[0]?.text).toContain('케이블');
+    expect(t.state).toMatchObject({ stage: 'solving', step: 0, symptomId: 'charging' });
+  });
+
+  it('"똑같은 말만 해"는 미해결로 읽어 다음 단계로 넘기지 않는다', () => {
+    expect(respond(solving(), '똑같은 말만 하네').state.step).toBe(0);
+  });
+
+  it('불만이 3번 이어지면 서비스센터로 마무리한다', () => {
+    const { out } = texts(solving(), ['야임마', '뭔소리야', '답답하네']);
+    expect(out[2]).toContain('서비스센터');
+  });
+
+  it('제품을 모를 때 이해 못 하는 입력이 이어져도 같은 문구를 반복하지 않는다', () => {
+    const { out } = texts(start().state, ['ㅁㄴㅇㄹ', 'ㅂㅈㄷㄱ', 'ㅌㅊㅍㅎ']);
+    expect(new Set(out).size).toBe(3);
+    expect(out[2]).toContain('서비스센터');
+  });
+
+  it('목록 밖 주제(블루투스)는 범위 밖이라고 한 번 말하고 서비스센터를 안내한다', () => {
+    const t = respond({ stage: 'need_symptom', deviceId: 'phone', step: 0, misses: 0 }, '블루투스가 안돼');
+    expect(t.replies[0]?.text).toContain('범위 밖');
+    expect(t.replies[0]?.text).toContain('서비스센터');
+    expect(respond(start().state, '블루투스가 안돼').replies[0]?.text).toContain('다루지 않는');
+  });
+});
